@@ -3,6 +3,11 @@
 # Env: CLAUDE_SHIM_RESPONSE (get_usage body JSON), CLAUDE_SHIM_EXIT, CLAUDE_SHIM_DELAY,
 #      CLAUDE_SHIM_STDERR (file whose contents are copied to stderr).
 [ -n "${CLAUDE_SHIM_LOG:-}" ] && echo call >>"$CLAUDE_SHIM_LOG"
+if [ "$*" = "auth status --json" ]; then
+  printf '%s\n' "${CLAUDE_SHIM_AUTH:-}"
+  [ "$CLAUDE_SHIM_AUTH" = '{"loggedIn":true}' ] && exit 0
+  exit 1
+fi
 # Like Claude Code 2.1.x: --print with stream-json output requires --verbose.
 case " $* " in
   *" -p "*|*" --print "*)
