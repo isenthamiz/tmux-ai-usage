@@ -37,6 +37,25 @@ NOW=1795074751
   [ "$(jq -r .status "$CACHE/claude.json")" = "signed_out" ]
 }
 
+unavailable_usage() {
+  export CLAUDE_SHIM_RESPONSE="$BATS_TEST_TMPDIR/unavailable.json"
+  printf '%s\n' '{"rate_limits_available":false,"rate_limits":null,"subscription_type":null}' >"$CLAUDE_SHIM_RESPONSE"
+}
+
+@test "unavailable usage with confirmed logout is signed_out" {
+  unavailable_usage
+  export CLAUDE_SHIM_AUTH='{"loggedIn":false}'
+  AI_USAGE_NOW=$NOW run refresh claude
+  [ "$(jq -r .status "$CACHE/claude.json")" = "signed_out" ]
+}
+
+@test "unavailable usage without login evidence keeps bad_shape" {
+  unavailable_usage
+  export CLAUDE_SHIM_AUTH='{"loggedIn":true}'
+  AI_USAGE_NOW=$NOW run refresh claude
+  [ "$(jq -r .status "$CACHE/claude.json")" = "bad_shape" ]
+}
+
 @test "429 on get_usage records error with Retry-After back-off" {
   seed_snapshot_claude five-hour-weekly $((NOW - 120))
   export CLAUDE_SHIM_EXIT=1

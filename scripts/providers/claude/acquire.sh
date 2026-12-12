@@ -45,6 +45,13 @@ kill "$runner" 2>/dev/null
 wait "$runner" 2>/dev/null || true
 
 if [ -n "$response" ] && [ "$response" != "null" ]; then
+  # Missing quota alone doesn't establish logout. The CLI can return JSON
+  # with a nonzero exit status when signed out.
+  if printf '%s' "$response" | jq -e '.rate_limits_available == false and .rate_limits == null' >/dev/null &&
+     "$claude_bin" auth status --json 2>/dev/null | jq -e '.loggedIn == false' >/dev/null 2>&1; then
+    echo "Claude not logged in" >&2
+    exit 2
+  fi
   printf '%s' "$response"
   exit 0
 fi
