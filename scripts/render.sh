@@ -45,10 +45,10 @@ load_all_render_rows() {
     --argjson now "$now" \
     --arg claude_pin "$CLAUDE_WINDOW" \
     --arg codex_pin "$CODEX_WINDOW" \
-    --arg cursor_pin "$CURSOR_WINDOW" \
+    --arg grok_pin "$GROK_WINDOW" \
     --argjson claude "$(snapshot_json_for claude)" \
     --argjson codex "$(snapshot_json_for codex)" \
-    --argjson cursor "$(snapshot_json_for cursor)" \
+    --argjson grok "$(snapshot_json_for grok)" \
     -f "$DIR/lib/render_read.jq")
 }
 

@@ -43,4 +43,4 @@ def tsv($p; $r):
 
 tsv("claude"; row($claude; $claude_pin)),
 tsv("codex"; row($codex; $codex_pin)),
-tsv("cursor"; row($cursor; $cursor_pin))
+tsv("grok"; row($grok; $grok_pin))

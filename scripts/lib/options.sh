@@ -6,11 +6,11 @@ _valid_providers() {
   for p in $want; do
     case " $have " in *" $p "*) continue ;; esac  # each provider once
     case $p in
-      claude|codex|cursor) have="$have $p" ;;
+      claude|codex|grok) have="$have $p" ;;
     esac
   done
   have=${have# }
-  if [ -n "$have" ]; then echo "$have"; else echo "claude codex cursor"; fi
+  if [ -n "$have" ]; then echo "$have"; else echo "claude codex grok"; fi
 }
 
 # Four descending integers: minimum client width for full, step 1, 2 and 3.
@@ -65,12 +65,12 @@ _finalize_loaded_options() {
 
 load_options() {
   local line name value thm_green="" thm_yellow="" thm_red="" thm_text="" thm_dim=""
-  local raw_providers="claude codex cursor"
+  local raw_providers="claude codex grok"
   local ri=60
   SEPARATOR=' │ '
   CLAUDE_WINDOW=auto
   CODEX_WINDOW=auto
-  CURSOR_WINDOW=auto
+  GROK_WINDOW=auto
   STEP_WIDTHS='180 140 110 80'
   STEP=auto
   ROTATE=off
@@ -94,7 +94,7 @@ load_options() {
       @ai_usage_separator) SEPARATOR=$value ;;
       @ai_usage_claude_window) CLAUDE_WINDOW=${value:-auto} ;;
       @ai_usage_codex_window) CODEX_WINDOW=${value:-auto} ;;
-      @ai_usage_cursor_window) CURSOR_WINDOW=${value:-auto} ;;
+      @ai_usage_grok_window) GROK_WINDOW=${value:-auto} ;;
       @ai_usage_bar_width)
         case $value in ''|*[!0-9]*) ;;
         *) BAR_WIDTH=$value ;;
@@ -116,7 +116,7 @@ load_options() {
       @ai_usage_dim_color) COLOR_DIM=$value ;;
       @ai_usage_claude_label) CLAUDE_LABEL=$value ;;
       @ai_usage_codex_label) CODEX_LABEL=$value ;;
-      @ai_usage_cursor_label) CURSOR_LABEL=$value ;;
+      @ai_usage_grok_label) GROK_LABEL=$value ;;
       @ai_usage_refresh_interval)
         case $value in ''|*[!0-9]*) ;;
         *) ri=$value; [ "$ri" -lt 60 ] && ri=60; REFRESH_INTERVAL=$ri ;;
@@ -160,7 +160,7 @@ load_options() {
   STALE_AFTER=${STALE_AFTER:-900}
   CLAUDE_LABEL=${CLAUDE_LABEL:-cl}
   CODEX_LABEL=${CODEX_LABEL:-cx}
-  CURSOR_LABEL=${CURSOR_LABEL:-cu}
+  GROK_LABEL=${GROK_LABEL:-gb}
 
   _finalize_loaded_options
 }
@@ -169,7 +169,7 @@ window_pin_for() {
   case $1 in
     claude) echo "$CLAUDE_WINDOW" ;;
     codex) echo "$CODEX_WINDOW" ;;
-    cursor) echo "$CURSOR_WINDOW" ;;
+    grok) echo "$GROK_WINDOW" ;;
     *) echo auto ;;
   esac
 }
@@ -178,7 +178,7 @@ provider_label_for() {
   case $1 in
     claude) echo "$CLAUDE_LABEL" ;;
     codex) echo "$CODEX_LABEL" ;;
-    cursor) echo "$CURSOR_LABEL" ;;
+    grok) echo "$GROK_LABEL" ;;
     *) echo "$1" ;;
   esac
 }

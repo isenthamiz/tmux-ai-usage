@@ -30,32 +30,49 @@ _valid_providers_strict() {
   local want=$1 have="" p
   for p in $want; do
     case $p in
-      claude|codex|cursor) have="$have $p" ;;
+      claude|codex|grok) have="$have $p" ;;
     esac
   done
   have=${have# }
   printf '%s' "$have"
 }
 
+# Does the tmux config still use a name from before the cursor -> grok rename?
+_uses_old_cursor_names() { # @ai_usage_providers as configured
+  local option value
+  case " $1 " in *' cursor '*) return 0 ;; esac
+  for option in status-left status-right; do
+    value=$(tmux show-option -gqv "$option" 2>/dev/null)
+    case $value in *'#{ai_usage_cursor}'*) return 0 ;; esac
+  done
+  for option in @ai_usage_cursor_window @ai_usage_cursor_label; do
+    [ -n "$(tmux show-options -gq "$option" 2>/dev/null)" ] && return 0
+  done
+  return 1
+}
+
 validate_ai_usage_options() {
-  local value fixed unknown p default_ri ri def_cache warn_set=0 crit_set=0
+  local value fixed unknown p default_ri ri def_cache warn_set=0 crit_set=0 renamed=0
   def_cache=$(_default_cache_dir)
 
   value=$(tmux show-options -gqv @ai_usage_providers 2>/dev/null) || value=""
+  _uses_old_cursor_names "$value" && renamed=1
   if [ -n "$value" ]; then
     unknown=""
     for p in $value; do
       case $p in
-        claude|codex|cursor) ;;
+        claude|codex|grok|cursor) ;;   # cursor gets the rename message below
         *) unknown=${unknown:+$unknown, }"$p" ;;
       esac
     done
     fixed=$(_valid_providers_strict "$value")
     if [ -n "$unknown" ]; then
-      [ -z "$fixed" ] && fixed='claude codex cursor'
+      [ -z "$fixed" ] && fixed='claude codex grok'
       _option_report_invalid '@ai_usage_providers' "$unknown" "$fixed"
+    elif [[ " $value " == *' cursor '* ]]; then
+      tmux set-option -gq @ai_usage_providers "${fixed:-claude codex grok}"
     elif [ -z "$fixed" ]; then
-      _option_report_invalid '@ai_usage_providers' "$value" 'claude codex cursor'
+      _option_report_invalid '@ai_usage_providers' "$value" 'claude codex grok'
     fi
   fi
 
@@ -137,6 +154,9 @@ validate_ai_usage_options() {
   if [ -n "$value" ] && ! valid_on_off "$value"; then
     _option_report_invalid '@ai_usage_focus' "$value" 'off'
   fi
+
+  [ "$renamed" -eq 1 ] &&
+    tmux display-message 'tmux-ai-usage: cursor is now grok, update your tmux config'
 
   # The renderer reads this instead of running tmux -V on every redraw.
   value=$(tmux -V 2>/dev/null) || value=""

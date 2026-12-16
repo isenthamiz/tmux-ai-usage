@@ -9,7 +9,7 @@ NOW=1795074751
 seed_all_providers() {
   seed_snapshot_claude five-hour-weekly "$NOW"
   seed_snapshot primary-secondary "$NOW"
-  seed_snapshot_cursor unified-weekly "$NOW"
+  seed_snapshot_grok unified-weekly "$NOW"
 }
 
 # shellcheck disable=SC2001
@@ -20,7 +20,7 @@ combined_output() { sed 's/#\[fg=default\]$//' <<<"$output"; }
   AI_USAGE_NOW=$NOW run render all
   [ "$status" -eq 0 ]
   [ "$(combined_output)" = \
-'#[fg=#bac2de]cl #[fg=#6c7086]wk #[fg=#f9e2af]▰▰▰▱▱ #[fg=#6c7086]7d2h#[fg=#6c7086] │ #[fg=#bac2de]cx #[fg=#6c7086]5h #[fg=#f9e2af]▰▰▰▰▱ #[fg=#6c7086]47m#[fg=#6c7086] │ #[fg=#bac2de]cu #[fg=#6c7086]wk #[fg=#a6e3a1]▰▰▰▱▱ #[fg=#6c7086]2d1h' ]
+'#[fg=#bac2de]cl #[fg=#6c7086]wk #[fg=#f9e2af]▰▰▰▱▱ #[fg=#6c7086]7d2h#[fg=#6c7086] │ #[fg=#bac2de]cx #[fg=#6c7086]5h #[fg=#f9e2af]▰▰▰▰▱ #[fg=#6c7086]47m#[fg=#6c7086] │ #[fg=#bac2de]gb #[fg=#6c7086]wk #[fg=#a6e3a1]▰▰▰▱▱ #[fg=#6c7086]2d1h' ]
 }
 
 @test "@ai_usage_providers sets order and membership for #{ai_usage}" {

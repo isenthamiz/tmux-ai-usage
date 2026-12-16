@@ -62,8 +62,8 @@ elif [ "$provider" = claude ]; then
     _write_merged "$(_acquire_failure_snapshot missing_dep "claude CLI not found")"
     exit 0
   fi
-elif [ "$provider" = cursor ]; then
-  if miss=$(cursor_missing_dep); then
+elif [ "$provider" = grok ]; then
+  if miss=$(grok_missing_dep); then
     _write_merged "$(_acquire_failure_snapshot missing_dep "$miss not found")"
     exit 0
   fi

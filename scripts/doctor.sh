@@ -58,10 +58,10 @@ printf 'options cache_dir=%s\n' "$(cache_dir)"
 printf 'options refresh_interval=%s\n' "$REFRESH_INTERVAL"
 printf 'options stale_after=%s\n' "$STALE_AFTER"
 printf 'options bar_width=%s warn_at=%s crit_at=%s\n' "$BAR_WIDTH" "$WARN_AT" "$CRIT_AT"
-printf 'options claude_label=%s codex_label=%s cursor_label=%s\n' \
-  "$CLAUDE_LABEL" "$CODEX_LABEL" "$CURSOR_LABEL"
-printf 'options claude_window=%s codex_window=%s cursor_window=%s\n' \
-  "$CLAUDE_WINDOW" "$CODEX_WINDOW" "$CURSOR_WINDOW"
+printf 'options claude_label=%s codex_label=%s grok_label=%s\n' \
+  "$CLAUDE_LABEL" "$CODEX_LABEL" "$GROK_LABEL"
+printf 'options claude_window=%s codex_window=%s grok_window=%s\n' \
+  "$CLAUDE_WINDOW" "$CODEX_WINDOW" "$GROK_WINDOW"
 printf "options separator='%s'\n" "$SEPARATOR"
 printf "options step=%s step_widths='%s'\n" "$STEP" "$STEP_WIDTHS"
 printf 'options rotate=%s rotate_interval=%s focus=%s\n' "$ROTATE" "$ROTATE_INTERVAL" "$FOCUS"

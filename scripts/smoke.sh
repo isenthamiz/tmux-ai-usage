@@ -62,8 +62,8 @@ for p in $(list_providers "$DIR"); do
       _print_missing_dep "$p" "claude CLI"
       continue
     fi
-  elif [ "$p" = cursor ]; then
-    if miss=$(cursor_missing_dep); then
+  elif [ "$p" = grok ]; then
+    if miss=$(grok_missing_dep); then
       _print_missing_dep "$p" "$miss"
       continue
     fi

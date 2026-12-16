@@ -28,8 +28,8 @@ provider_deps_line() { # provider
         echo "curl=missing"
       fi
       ;;
-    cursor)
-      if miss=$(cursor_missing_dep); then
+    grok)
+      if miss=$(grok_missing_dep); then
         echo "$miss=missing"
       else
         echo "curl sqlite3 security openssl=ok"

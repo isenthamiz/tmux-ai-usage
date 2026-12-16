@@ -1,4 +1,4 @@
-# Cursor acquire payload (sand + optional summary) -> usage snapshot. Pure; $now is epoch seconds.
+# Grok Build acquire payload (sand + optional summary) -> usage snapshot. Pure; $now is epoch seconds.
 include "labels";
 include "time";
 
@@ -70,7 +70,7 @@ def windows_from:
   end;
 
 . | {
-    provider: "cursor",
+    provider: "grok",
     fetched_at: $now,
     retry_at: $now
   }
@@ -92,7 +92,7 @@ def windows_from:
     {
       status: "bad_shape",
       ok_at: null,
-      error: "unrecognised Cursor usage response",
+      error: "unrecognised Grok Build usage response",
       windows: []
     }
   end

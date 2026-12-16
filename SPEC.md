@@ -1,12 +1,12 @@
 # tmux-ai-usage v1 spec
 
-A TPM-installable tmux plugin that draws **usage bars** in the status line. Each bar shows how much of a quota window's plan quota has been used, plus the time until it resets, for Claude, Codex and Cursor. It is macOS-only in v1.
+A TPM-installable tmux plugin that draws **usage bars** in the status line. Each bar shows how much of a quota window's plan quota has been used, plus the time until it resets, for Claude, Codex and Grok Build (formerly Cursor). It is macOS-only in v1.
 
 This file gathers the decisions recorded on the wayfinder map, [Wayfinder: tmux plan-quota usage bars for Claude, Codex, Cursor](https://github.com/isenthamiz/tmux-ai-usage/issues/1). Each section links the ticket that holds the full reasoning. Terms (provider, plan quota, quota window, usage snapshot, snapshot status, window label, stale, pending, progress bar, step, rotation, focus) are defined in [`GLOSSARY.md`](GLOSSARY.md).
 
 ## Scope
 
-**In scope:** plan quota for one account per provider (Claude, Codex, Cursor), configured only through `set -g @…` tmux options, on macOS. Readings may be up to about 60 s old.
+**In scope:** plan quota for one account per provider (Claude, Codex, Grok Build), configured only through `set -g @…` tmux options, on macOS. Readings may be up to about 60 s old.
 
 **Out of scope:**
 - spend or budget tracking
@@ -30,7 +30,7 @@ From [Bash + jq, or a compiled helper?](https://github.com/isenthamiz/tmux-ai-us
 ```
 ai_usage.tmux                 # TPM entrypoint: validate options, check jq, rewrite tokens
 scripts/
-  render.sh <all|claude|codex|cursor>   # the #() target
+  render.sh <all|claude|codex|grok>   # the #() target
   refresh.sh <provider>       # lock → dependency check → acquire | normalize → atomic write
   doctor.sh                   # diagnostic (reads snapshots only)
   details.sh                  # details popup body (reads snapshots only)
@@ -47,7 +47,7 @@ Makefile  README.md
 
 - Rewrites tokens in `status-left` and `status-right` the way tmux-cpu does:
   - `#{ai_usage}` → `#($DIR/scripts/render.sh all)`, or with `@ai_usage_focus on` → `#($DIR/scripts/render.sh all #{q:pane_current_command} #{q:pane_tty})`
-  - `#{ai_usage_claude|codex|cursor}` → `#($DIR/scripts/render.sh <provider>)`
+  - `#{ai_usage_claude|codex|grok}` → `#($DIR/scripts/render.sh <provider>)`
   - No option values go into the command string.
 - Validates every option once (see [Options](#options)). An invalid value falls back to its default, and one `display-message` names the option and the bad value.
 - Binds `@ai_usage_details_key` (default `u`) in the prefix table to open the [details popup](#details-popup), unless it is empty.
@@ -93,7 +93,7 @@ From [Bash + jq, or a compiled helper?](https://github.com/isenthamiz/tmux-ai-us
 - A failed fetch keeps the previous good `windows[]` and `ok_at`, except `no_quota`, which clears them: the quota they measured no longer applies.
 - **Window labels** come from window length: `5h` (18000 s), `wk` (604800 s), `mo` (billing-cycle month). Any other length becomes the compact duration, e.g. `1d`.
   - Model-scoped windows add a suffix: `wk-opus`, `wk-sonnet`.
-  - Cursor's legacy pools are `mo-auto` (Cursor Models) and `mo-api` (Other Models).
+  - Grok Build's legacy pools are `mo-auto` (first-party models) and `mo-api` (other models).
 - **Statuses:**
 
   | Status | Meaning |
@@ -147,7 +147,9 @@ From [Where can Codex plan-quota usage be read from?](https://github.com/isentha
   - Label windows from `limit_window_seconds`; don't hard-code 5h or weekly.
 - **Offline fallback:** the newest `token_count` event in `~/.codex/sessions/**/rollout-*.jsonl` (`.payload.rate_limits`). It only updates during CLI turns.
 
-### Cursor
+### Grok Build
+
+Cursor was renamed Grok Build on 2026-11-30, and the provider `cursor` became `grok` ([#79](https://github.com/isenthamiz/tmux-ai-usage/issues/79)). The app's files, Keychain item, cookie and endpoints still carry the Cursor name, so those names are kept as they are.
 
 From [Where can Cursor plan-quota usage be read from?](https://github.com/isenthamiz/tmux-ai-usage/issues/4) and [Confirm Cursor's live usage response shape](https://github.com/isenthamiz/tmux-ai-usage/issues/8). Full findings are in `research/cursor-quota-source.md`.
 
@@ -178,7 +180,7 @@ From [Where can Cursor plan-quota usage be read from?](https://github.com/isenth
 From [What should the usage bars look like?](https://github.com/isenthamiz/tmux-ai-usage/issues/6), revised by the map [Wayfinder: compact, width-aware usage bars](https://github.com/isenthamiz/tmux-ai-usage/issues/35). The rejected variants are on the `prototype/usage-bars` branch.
 
 ```
-cl wk ▰▰▰▱▱ 3d4h │ cx 5h ▰▰▰▰▱ 47m │ cu wk ▰▰▰▱▱ 4d2h
+cl wk ▰▰▰▱▱ 3d4h │ cx 5h ▰▰▰▰▱ 47m │ gb wk ▰▰▰▱▱ 4d2h
 ```
 
 - **Pieces:** one usage bar per provider, made of provider label, window label, progress bar, percentage and countdown; which of these show depends on the [step](#steps). The piece shows the provider's selected window: `auto` means the most-used one, model-scoped windows included. `#{ai_usage}` joins the pieces with the separator.
@@ -195,11 +197,11 @@ From [How should each step look, and at which widths?](https://github.com/isenth
 
 | Step | Client width (default) | Rendering (three providers) | Cols |
 |---|---|---|---|
-| full | ≥ 180 | `cl 5h ▰▱▱▱▱ 3h58m │ cx wk ▰▰▰▱▱ 1d14h │ cu wk ▰▰▰▰▰ 1d23h` | 57 |
-| 1 | ≥ 140 | `cl ▰▱▱▱▱ 3h58m │ cx ▰▰▰▱▱ 1d14h │ cu ▰▰▰▰▰ 1d23h` (window label dropped) | 48 |
-| 2 | ≥ 110 | `cl ▰▱▱▱▱ cx ▰▰▰▱▱ cu ▰▰▰▰▰ 1d23h` (countdown only when crit) | 32 |
-| 3 | ≥ 80 | `cl 16% cx 66% cu 100% 1d23h` (percentage replaces the progress bar; countdown only when crit) | 27 |
-| 4 | < 80 | `cl cx cu`, each label in its usage colour | 8 |
+| full | ≥ 180 | `cl 5h ▰▱▱▱▱ 3h58m │ cx wk ▰▰▰▱▱ 1d14h │ gb wk ▰▰▰▰▰ 1d23h` | 57 |
+| 1 | ≥ 140 | `cl ▰▱▱▱▱ 3h58m │ cx ▰▰▰▱▱ 1d14h │ gb ▰▰▰▰▰ 1d23h` (window label dropped) | 48 |
+| 2 | ≥ 110 | `cl ▰▱▱▱▱ cx ▰▰▰▱▱ gb ▰▰▰▰▰ 1d23h` (countdown only when crit) | 32 |
+| 3 | ≥ 80 | `cl 16% cx 66% gb 100% 1d23h` (percentage replaces the progress bar; countdown only when crit) | 27 |
+| 4 | < 80 | `cl cx gb`, each label in its usage colour | 8 |
 
 - The full step shows the progress bar and **no** percentage.
 - **Separator:** `@ai_usage_separator` (default ` │ `) at full and step 1; a single space at steps 2–4.
@@ -213,8 +215,9 @@ From [How do rotation and focus behave?](https://github.com/isenthamiz/tmux-ai-u
 - **Rotation** (`@ai_usage_rotate on`): one provider at a time, cycling through the enabled providers in order. The provider shown is `index = floor(now / interval) mod n`, so every client agrees and nothing is stored. The interval (default 10 s) is rounded up to whole `status-interval` ticks. Every provider gets an equal turn, whatever its usage or state. One enabled provider means no rotation.
 - **Focus** (`@ai_usage_focus on`): when the active pane runs an AI agent whose provider is enabled, only that provider is shown, overriding the side-by-side view and rotation. Otherwise the usual view shows. Other providers' problems are not surfaced while focused.
 - **Detecting the agent** (from [What does tmux report as the running command for each AI agent?](https://github.com/isenthamiz/tmux-ai-usage/issues/37)): with focus on, the token is rewritten to `#('…/render.sh' all #{q:pane_current_command} #{q:pane_tty})`; a pane switch re-runs it at once.
-  - `codex` → Codex. `claude`, `claude.exe`, or a version string like `2.1.328` → Claude.
-  - `node` or a shell name → one `ps -t <pane_tty> -o pgid=,tpgid=,args=` call, keeping only the foreground process group (`pgid == tpgid`), so background jobs and the pane's shell don't count; a `cursor-agent` path → Cursor, a `claude` path → Claude, a `codex` path → Codex.
+  - `codex` → Codex. `claude`, `claude.exe`, or a version string like `2.1.328` → Claude. `grok`, `cursor-agent`, `agent-host` or `agent-host-…` → Grok Build.
+    - Grok Build's installer makes `grok` and `agent` links to a file named `agent-host-<version>-<platform>`, and tmux reports that file's name, cut to 15 characters (`agent-host-2.0.`). A bare `agent` is not matched: the name is too generic.
+  - `node` or a shell name → one `ps -t <pane_tty> -o pgid=,tpgid=,args=` call, keeping only the foreground process group (`pgid == tpgid`), so background jobs and the pane's shell don't count; a `grok` or `cursor-agent` path → Grok Build, a `claude` path → Claude, a `codex` path → Codex.
   - Anything else → no focus.
 - Steps apply to the single provider like everywhere else.
 
@@ -226,7 +229,7 @@ From [How are stale, missing, and failed readings shown?](https://github.com/ise
 |---|---|---|---|---|---|
 | `ok`, fresh; or `error` that isn't yet stale (last good value, unmarked) | `cx 5h ▰▰▰▰▱ 47m` | `cx ▰▰▰▰▱ 47m` | `cx ▰▰▰▰▱` | `cx 81%` | `cx` in its usage colour |
 | `stale`, whatever the cause (all dim) | `cx 5h ~▰▰▰▰▱ 47m` | `cx ~▰▰▰▰▱ 47m` | `cx ~▰▰▰▰▱` | `cx ~81%` | `cx` dim, no `~` |
-| `signed_out` / `missing_dep` / `bad_shape` / `no_quota` (crit colour, no last good value) | `cl !login` / `cx !deps` / `cu !format` / `cu !plan` | same | same | same | `cl!` |
+| `signed_out` / `missing_dep` / `bad_shape` / `no_quota` (crit colour, no last good value) | `cl !login` / `cx !deps` / `gb !format` / `gb !plan` | same | same | same | `cl!` |
 | `error` with no last good value ever (crit colour) | `cl !error` | same | same | same | `cl!` |
 | `pending` (all dim) | `cl …` | same | same | same | `cl` |
 
@@ -243,9 +246,9 @@ From [How should the details popup look and open?](https://github.com/isenthamiz
 - **Opens** on `prefix + <@ai_usage_details_key>` (default `u`; empty binds nothing), titled ` AI usage · q close ` (in the text and dim colours, since tmux would otherwise draw the title in the popup border's colour, which themes make nearly invisible); `q` or `Esc` closes it.
 - **Sized to its content** (from [Size the details popup to its content](https://github.com/isenthamiz/tmux-ai-usage/issues/57)): the binding runs `details.sh --open` through `run-shell`, which renders the body once and opens `display-popup` at the widest line and the line count, plus one cell of padding on every side and the border. It is at least wide enough for the whole title (title + 5 on tmux 3.5a) and at most the client's size. The size is fixed when it opens; the body still redraws every 10 s.
 - **Reads** cached usage snapshots only, like the status line.
-- **Table layout:** one row per quota window, every enabled provider, most-used first: provider, window label, 10-cell progress bar, percentage, countdown, and reset as local clock time (`Thu 22:39`). When the client is too narrow for the table (56 columns plus padding and border), it uses one line per provider instead (`Claude  5h 19% 3h39m  wk 0% 6d23h`). Problem and stale notes wrap to the layout's width.
+- **Table layout:** one row per quota window, every enabled provider, most-used first: provider, window label, 10-cell progress bar, percentage, countdown, and reset as local clock time (`Thu 22:39`). When the client is too narrow for the table (58 columns plus padding and border), it uses one line per provider instead (`Claude     5h 19% 3h39m  wk 0% 6d23h`). Problem and stale notes wrap to the layout's width.
 - **Problems in words**, under the provider, using the status-line marker plus the fix:
-  - `!login`: Claude "Run `claude` in a terminal and log in."; Codex "Run `codex login`."; Cursor "Open the Cursor app and sign in."
+  - `!login`: Claude "Run `claude` in a terminal and log in."; Codex "Run `codex login`."; Grok Build "Open Grok Build (formerly Cursor) and sign in."
   - `!deps`: "Something it needs is missing. Run doctor.sh to see what."
   - `!format`: "The provider answered in a format the plugin doesn't know. The plugin may need an update."
   - `!plan`: "Your plan includes no quota."
@@ -258,14 +261,14 @@ From [What tmux options configure the plugin?](https://github.com/isenthamiz/tmu
 
 | Option | Type / validation | Default |
 |---|---|---|
-| `@ai_usage_providers` | space-separated subset of `claude codex cursor`; sets order for `#{ai_usage}` | `claude codex cursor` |
+| `@ai_usage_providers` | space-separated subset of `claude codex grok`; sets order for `#{ai_usage}` | `claude codex grok` |
 | `@ai_usage_<provider>_window` | `auto` or a window label; a missing label falls back to `auto` | `auto` |
 | `@ai_usage_bar_width` | integer ≥ 0 (`0` = percentage in place of the progress bar at every step) | `5` |
 | `@ai_usage_bar_filled` / `@ai_usage_bar_empty` | string | `▰` / `▱` |
 | `@ai_usage_warn_at` / `@ai_usage_crit_at` | integer 0–100, warn < crit | `60` / `85` |
 | `@ai_usage_ok_color` / `_warn_color` / `_crit_color` | tmux colour | `@thm_green` / `@thm_yellow` / `@thm_red`, else `#a6e3a1` / `#f9e2af` / `#f38ba8` |
 | `@ai_usage_text_color` / `_dim_color` | tmux colour | `@thm_subtext_0` / `@thm_overlay_0`, else `#bac2de` / `#6c7086` |
-| `@ai_usage_claude_label` / `_codex_label` / `_cursor_label` | string | `cl` / `cx` / `cu` |
+| `@ai_usage_claude_label` / `_codex_label` / `_grok_label` | string | `cl` / `cx` / `gb` |
 | `@ai_usage_separator` | string; used at full and step 1 (steps 2–4 use one space) | ` │ ` |
 | `@ai_usage_step_widths` | four descending integers: minimum client width for full, step 1, step 2, step 3 | `180 140 110 80` |
 | `@ai_usage_step` | `auto`, `full`, `1`, `2`, `3`, `4` | `auto` |
@@ -295,7 +298,7 @@ From [How are fetchers and the renderer tested?](https://github.com/isenthamiz/t
 - **Normalizers:** tested against synthetic fixtures that match the real shapes, in `test/fixtures/<provider>/<variant>.json`. Raw captures are never committed.
   - Claude: 5h + weekly; 5h + weekly + model-scoped.
   - Codex: primary only; primary + secondary.
-  - Cursor: unified weekly; unified with no quota; legacy two monthly pools.
+  - Grok Build: unified weekly; unified with no quota; legacy two monthly pools.
   - One malformed fixture per provider.
 - **Acquire scripts:** tested through PATH shims (fake `curl` / `claude` / `security` / `sqlite3`), for failure paths only.
 - **Renderer:** a shimmed `tmux` answers `show-options`, the clock is injected with `AI_USAGE_NOW=<epoch>`, and outputs are compared as exact strings, including `#[fg=…]` markup.
@@ -314,8 +317,8 @@ From [How are fetchers and the renderer tested?](https://github.com/isenthamiz/t
   - `jq` always.
   - Claude: the `claude` CLI, signed in.
   - Codex: `curl`, plus a signed-in Codex CLI.
-  - Cursor: `curl`, `sqlite3`, `security`, Homebrew `openssl@3`, plus the Cursor app signed in.
-- Cursor's one-time Keychain "Always Allow".
+  - Grok Build: `curl`, `sqlite3`, `security`, Homebrew `openssl@3`, plus the Grok Build app (it may still be called Cursor) signed in.
+- Grok Build's one-time Keychain "Always Allow".
 - **What it reads:** every file and endpoint, all read-only. Tokens are never refreshed and never written to the cache.
 - `doctor.sh`, with an optional `bind-key … run-shell` line on a key other than the details key.
 - tmux ≥ 3.2 for width-aware steps.

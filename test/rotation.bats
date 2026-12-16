@@ -8,7 +8,7 @@ setup() {
   opt status-interval 5
   seed_snapshot_claude five-hour-weekly "$NOW"
   seed_snapshot primary-secondary "$NOW"
-  seed_snapshot_cursor unified-weekly "$NOW"
+  seed_snapshot_grok unified-weekly "$NOW"
 }
 
 # floor(NOW / 10) is a multiple of 3, so slot 0 is the first provider.
@@ -16,7 +16,7 @@ NOW=1795074750
 
 CL='#[fg=#f9e2af]cl#[fg=default]'
 CX='#[fg=#f9e2af]cx#[fg=default]'
-CU='#[fg=#a6e3a1]cu#[fg=default]'
+GB='#[fg=#a6e3a1]gb#[fg=default]'
 
 at() { AI_USAGE_NOW=$1 AI_USAGE_NO_REFRESH=1 render all; }
 
@@ -26,7 +26,7 @@ at() { AI_USAGE_NOW=$1 AI_USAGE_NO_REFRESH=1 render all; }
   [ "$(at $NOW)" = "$CL" ]
   [ "$(at $((NOW + 9)))" = "$CL" ]
   [ "$(at $((NOW + 10)))" = "$CX" ]
-  [ "$(at $((NOW + 20)))" = "$CU" ]
+  [ "$(at $((NOW + 20)))" = "$GB" ]
   [ "$(at $((NOW + 30)))" = "$CL" ]
 }
 
@@ -36,7 +36,7 @@ at() { AI_USAGE_NOW=$1 AI_USAGE_NO_REFRESH=1 render all; }
   opt @ai_usage_step 4
   [ "$(at $((NOW + 14)))" = "$CL" ]
   [ "$(at $((NOW + 15)))" = "$CX" ]
-  [ "$(at $((NOW + 30)))" = "$CU" ]
+  [ "$(at $((NOW + 30)))" = "$GB" ]
 }
 
 @test "every provider gets its turn whatever its state" {
@@ -46,16 +46,16 @@ at() { AI_USAGE_NOW=$1 AI_USAGE_NO_REFRESH=1 render all; }
   opt @ai_usage_step 4
   [ "$(at $NOW)" = '#[fg=#6c7086]cl#[fg=default]' ]
   [ "$(at $((NOW + 10)))" = '#[fg=#f38ba8]cx!#[fg=default]' ]
-  [ "$(at $((NOW + 20)))" = "$CU" ]
+  [ "$(at $((NOW + 20)))" = "$GB" ]
 }
 
 @test "rotation follows the order of @ai_usage_providers" {
-  opt @ai_usage_providers '"cursor codex"'
+  opt @ai_usage_providers '"grok codex"'
   opt @ai_usage_rotate on
   opt @ai_usage_step 4
   # floor(NOW / 10) is odd: slot 1 of two, then back to slot 0.
   [ "$(at $NOW)" = "$CX" ]
-  [ "$(at $((NOW + 10)))" = "$CU" ]
+  [ "$(at $((NOW + 10)))" = "$GB" ]
   [ "$(at $((NOW + 20)))" = "$CX" ]
 }
 
@@ -77,7 +77,7 @@ at() { AI_USAGE_NOW=$1 AI_USAGE_NO_REFRESH=1 render all; }
 
 @test "with rotation off #{ai_usage} shows every provider" {
   opt @ai_usage_step 4
-  [ "$(at $NOW)" = '#[fg=#f9e2af]cl #[fg=#f9e2af]cx #[fg=#a6e3a1]cu#[fg=default]' ]
+  [ "$(at $NOW)" = '#[fg=#f9e2af]cl #[fg=#f9e2af]cx #[fg=#a6e3a1]gb#[fg=default]' ]
 }
 
 @test "steps apply to the rotating provider" {
@@ -94,7 +94,7 @@ at() { AI_USAGE_NOW=$1 AI_USAGE_NO_REFRESH=1 render all; }
   opt @ai_usage_rotate maybe
   opt @ai_usage_rotate_interval 0
   opt @ai_usage_step 4
-  [ "$(at $NOW)" = '#[fg=#f9e2af]cl #[fg=#f9e2af]cx #[fg=#a6e3a1]cu#[fg=default]' ]
+  [ "$(at $NOW)" = '#[fg=#f9e2af]cl #[fg=#f9e2af]cx #[fg=#a6e3a1]gb#[fg=default]' ]
 }
 
 @test "a provider waiting for its turn is still refreshed when due" {
