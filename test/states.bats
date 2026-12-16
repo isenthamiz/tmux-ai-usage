@@ -19,7 +19,7 @@ NOW=1795074751
 }
 
 @test "problem states keep their words through step 3 and become label! at step 4" {
-  for case in "signed_out !login" "missing_dep !deps" "bad_shape !format" "error !error"; do
+  for case in "signed_out !login" "missing_dep !deps" "bad_shape !format" "no_quota !plan" "error !error"; do
     read -r st word <<<"$case"
     seed_status "$st"
     AI_USAGE_NOW=$NOW run render codex

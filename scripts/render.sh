@@ -101,7 +101,7 @@ _format_piece() {
 
   local marker=""
   case $status in
-    signed_out|missing_dep|bad_shape) marker=$(status_marker "$status") ;;
+    signed_out|missing_dep|bad_shape|no_quota) marker=$(status_marker "$status") ;;
     error) # only when there is no good reading to fall back on
       if [ "${has_windows:-0}" != 1 ] || [ -z "$window_label" ] ||
          [ "${ok_at:-0}" = 0 ]; then

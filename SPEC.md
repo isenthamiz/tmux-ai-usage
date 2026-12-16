@@ -79,7 +79,7 @@ From [Bash + jq, or a compiled helper?](https://github.com/isenthamiz/tmux-ai-us
 ```json
 {
   "provider": "codex",
-  "status": "ok | signed_out | missing_dep | bad_shape | error",
+  "status": "ok | signed_out | missing_dep | bad_shape | no_quota | error",
   "fetched_at": 0,      // epoch s: when this attempt ran
   "ok_at": 0,           // epoch s: when windows[] was last read successfully
   "retry_at": 0,        // epoch s: no refresh is started before this
@@ -90,7 +90,7 @@ From [Bash + jq, or a compiled helper?](https://github.com/isenthamiz/tmux-ai-us
 }
 ```
 
-- A failed fetch keeps the previous good `windows[]` and `ok_at`.
+- A failed fetch keeps the previous good `windows[]` and `ok_at`, except `no_quota`, which clears them: the quota they measured no longer applies.
 - **Window labels** come from window length: `5h` (18000 s), `wk` (604800 s), `mo` (billing-cycle month). Any other length becomes the compact duration, e.g. `1d`.
   - Model-scoped windows add a suffix: `wk-opus`, `wk-sonnet`.
   - Cursor's legacy pools are `mo-auto` (Cursor Models) and `mo-api` (Other Models).
@@ -102,13 +102,14 @@ From [Bash + jq, or a compiled helper?](https://github.com/isenthamiz/tmux-ai-us
   | `signed_out` | No credential, a 401/403, or an expired token. |
   | `missing_dep` | A required command is missing, or Keychain access was refused. |
   | `bad_shape` | The response didn't match a known shape. |
+  | `no_quota` | The plan includes no quota, so there is no usage to report. |
   | `error` | Transient: network, timeout, 5xx or 429. |
 
   The renderer also derives two states it never stores: `pending` (no snapshot yet) and `stale` (`now - ok_at > @ai_usage_stale_after`).
 - **Back-off (`retry_at`):**
   - **429:** honour `Retry-After`, or wait 5 min if it's absent, capped at 1 h.
   - **`error`:** double the wait each time, starting from the refresh interval and capped at 15 min.
-  - **`signed_out` / `missing_dep` / `bad_shape`:** retry at the refresh interval.
+  - **`signed_out` / `missing_dep` / `bad_shape` / `no_quota`:** retry at the refresh interval.
   - **`ok`:** resets the back-off.
 - **Passed reset:** a window whose `resets_at` is in the past is drawn at 0% with no countdown, and `auto` window selection is recalculated on that basis, until a fresh reading arrives.
 
@@ -152,6 +153,7 @@ From [Where can Cursor plan-quota usage be read from?](https://github.com/isenth
 
 - **Token:**
   - Run `sqlite3 -readonly` on `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb` and read `ItemTable` key `cursorAuth/accessToken`.
+  - The database is in WAL mode, so that read fails once the app has quit and removed its `-wal` and `-shm` files. Then read it again through a `file:` URI with `mode=ro&immutable=1`. If both reads fail, the status is `error`. A missing database or an empty key means `signed_out`.
   - If the value starts with `cursor-safe-storage:v1:`:
     1. Base64-decode it and strip the 3-byte `v10` prefix.
     2. Get the password from the Keychain with `security find-generic-password -s 'Cursor Safe Storage' -a 'Cursor Key' -w` (legacy account `Cursor`).
@@ -164,6 +166,7 @@ From [Where can Cursor plan-quota usage be read from?](https://github.com/isenth
 - **Acquire, step 1:**
   - `POST https://cursor.com/api/dashboard/get-sand-usage-status` with `Origin: https://cursor.com` and body `{}`.
   - If `isUnified` is true, there is one weekly window: `usagePercent` (an integer, 0–100) and `nextResetTimestampUtc` (ISO, `Z`). The window length comes from `currentPeriodStart`. This was verified live.
+  - If `isUnified` and `includedLimitZero` are both true and `usagePercent` is absent, the plan includes no quota (for example Free): the status is `no_quota`. This was seen live on 2026-12-16.
 - **Acquire, step 2 (only if `isUnified` is false):**
   - `GET https://cursor.com/api/usage-summary`.
   - Legacy pools: `individualUsage.plan.autoPercentUsed` → `mo-auto` and `apiPercentUsed` → `mo-api`, both resetting at `billingCycleEnd` (ISO).
@@ -223,7 +226,7 @@ From [How are stale, missing, and failed readings shown?](https://github.com/ise
 |---|---|---|---|---|---|
 | `ok`, fresh; or `error` that isn't yet stale (last good value, unmarked) | `cx 5h ▰▰▰▰▱ 47m` | `cx ▰▰▰▰▱ 47m` | `cx ▰▰▰▰▱` | `cx 81%` | `cx` in its usage colour |
 | `stale`, whatever the cause (all dim) | `cx 5h ~▰▰▰▰▱ 47m` | `cx ~▰▰▰▰▱ 47m` | `cx ~▰▰▰▰▱` | `cx ~81%` | `cx` dim, no `~` |
-| `signed_out` / `missing_dep` / `bad_shape` (crit colour, no last good value) | `cl !login` / `cx !deps` / `cu !format` | same | same | same | `cl!` |
+| `signed_out` / `missing_dep` / `bad_shape` / `no_quota` (crit colour, no last good value) | `cl !login` / `cx !deps` / `cu !format` / `cu !plan` | same | same | same | `cl!` |
 | `error` with no last good value ever (crit colour) | `cl !error` | same | same | same | `cl!` |
 | `pending` (all dim) | `cl …` | same | same | same | `cl` |
 
@@ -245,6 +248,7 @@ From [How should the details popup look and open?](https://github.com/isenthamiz
   - `!login`: Claude "Run `claude` in a terminal and log in."; Codex "Run `codex login`."; Cursor "Open the Cursor app and sign in."
   - `!deps`: "Something it needs is missing. Run doctor.sh to see what."
   - `!format`: "The provider answered in a format the plugin doesn't know. The plugin may need an update."
+  - `!plan`: "Your plan includes no quota."
   - `!error`: "Temporary error; retrying automatically."
   - Stale: "~ last good reading 2h ago; numbers may be out of date".
 
@@ -291,7 +295,7 @@ From [How are fetchers and the renderer tested?](https://github.com/isenthamiz/t
 - **Normalizers:** tested against synthetic fixtures that match the real shapes, in `test/fixtures/<provider>/<variant>.json`. Raw captures are never committed.
   - Claude: 5h + weekly; 5h + weekly + model-scoped.
   - Codex: primary only; primary + secondary.
-  - Cursor: unified weekly; legacy two monthly pools.
+  - Cursor: unified weekly; unified with no quota; legacy two monthly pools.
   - One malformed fixture per provider.
 - **Acquire scripts:** tested through PATH shims (fake `curl` / `claude` / `security` / `sqlite3`), for failure paths only.
 - **Renderer:** a shimmed `tmux` answers `show-options`, the clock is injected with `AI_USAGE_NOW=<epoch>`, and outputs are compared as exact strings, including `#[fg=…]` markup.

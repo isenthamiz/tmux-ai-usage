@@ -174,6 +174,7 @@ A usage bar shows a **marker** when a reading isn't plainly good:
 | `cx !login` | The provider no longer accepts your sign-in | Claude: run `claude` and `/login`. Codex: `codex login`. Cursor: sign in to the app |
 | `cx !deps` | Something the plugin needs is missing | See [Requirements](#requirements); for Cursor, allow the Keychain prompt |
 | `cu !format` | The provider answered in a shape the plugin doesn't know | Update the plugin, or open an issue |
+| `cu !plan` | Your plan includes no quota, so there's no usage to show | Change plans, or leave the provider out of [`@ai_usage_providers`](#ai_usage_providers) |
 | `cl !error` | A temporary failure, with no earlier good reading | Clears by itself |
 | `!jq` | `jq` isn't installed | `brew install jq`, then `prefix + r` |
 
@@ -218,6 +219,8 @@ The first time the plugin reads Cursor's sign-in, macOS may ask for Keychain acc
 
 **`!deps`.** Something the plugin needs is missing; see [Requirements](#requirements). For Cursor, check that you allowed the [Keychain prompt](#cursor-keychain) and installed Homebrew `openssl@3`.
 
+**`!plan`.** The plan you're on includes no quota (Cursor's Free plan, for example), so there's no usage to show. The usage bar comes back by itself if you change plans. To hide the provider, leave it out of [`@ai_usage_providers`](#ai_usage_providers).
+
 **I changed an option and nothing happened.** Some options are only read when the plugin loads; see [How options work](#how-options-work).
 
 The [details popup](#details-popup) spells out every problem with its fix.
@@ -249,7 +252,7 @@ For a one-off live fetch (manual debugging, not used in CI), run `scripts/smoke.
 
 #### `@ai_usage_providers`
 
-Which providers `#{ai_usage}` shows, and in what order. Leave out the providers you don't use, so they don't show `!login` or `!deps`.
+Which providers `#{ai_usage}` shows, and in what order. Leave out the providers you don't use, so they don't show `!login`, `!deps` or `!plan`.
 
 - **Values:** a space-separated list of `claude`, `codex`, `cursor`. Unknown names are reported at load and dropped.
 - **Default:** `claude codex cursor`
@@ -540,7 +543,7 @@ The plugin only reads. It **never refreshes sign-in tokens**, never writes crede
 
 ### Cursor
 
-- **File:** `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb` (`sqlite3 -readonly`, key `cursorAuth/accessToken`).
+- **File:** `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb` (`sqlite3 -readonly`, key `cursorAuth/accessToken`). It's never written to, and the Cursor app doesn't need to be open.
 - **Keychain:** `security find-generic-password` for the service **Cursor Safe Storage** (account **Cursor Key**, or the older **Cursor**).
 - **Endpoints** (a session cookie derived from the token; no token refresh):
   - `POST https://cursor.com/api/dashboard/get-sand-usage-status` (body `{}`)

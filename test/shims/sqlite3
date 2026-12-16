@@ -1,5 +1,31 @@
 #!/bin/bash
 # Test double for sqlite3. Returns CURSOR_SHIM_TOKEN for the accessToken query.
+# CURSOR_SHIM_DB_FAIL=closed: the app has quit, so only an immutable read-only
+# URI naming an existing file opens. CURSOR_SHIM_DB_FAIL=all: nothing opens.
+cannot_open() {
+  echo "Error: in prepare, unable to open database file (14)" >&2
+  exit 1
+}
+
+opens_immutable() { # sqlite3 args
+  local arg uri path
+  for arg in "$@"; do
+    case $arg in file:*\?*) uri=$arg ;; esac
+  done
+  [ -n "${uri:-}" ] || return 1
+  case "&${uri#*\?}&" in *"&mode=ro&"*) ;; *) return 1 ;; esac
+  case "&${uri#*\?}&" in *"&immutable=1&"*) ;; *) return 1 ;; esac
+  path=${uri#file:}
+  path=${path%%\?*}
+  case $path in *' '*|*'#'*) return 1 ;; esac
+  [ -f "$(printf '%b' "${path//%/\\x}")" ]
+}
+
+case ${CURSOR_SHIM_DB_FAIL:-} in
+  all) cannot_open ;;
+  closed) opens_immutable "$@" || cannot_open ;;
+esac
+
 if printf '%s\n' "$*" | grep -q "cursorAuth/accessToken"; then
   printf '%s' "${CURSOR_SHIM_TOKEN:-}"
   exit 0

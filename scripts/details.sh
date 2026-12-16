@@ -54,6 +54,7 @@ fix_text() { # provider status
     cursor/signed_out) echo "Open the Cursor app and sign in." ;;
     */missing_dep) echo "Something it needs is missing. Run doctor.sh to see what." ;;
     */bad_shape) echo "The provider answered in a format the plugin doesn't know. The plugin may need an update." ;;
+    */no_quota) echo "Your plan includes no quota." ;;
     */error) echo "Temporary error; retrying automatically." ;;
   esac
 }
@@ -180,7 +181,7 @@ draw() {
       cur=$p status=$f1 ok_at=$f2 rows=() notes=() stale=0 draws_windows=1
       case $status in
         pending) notes=("$dim"$'\x1f'"… no reading yet") draws_windows=0 ;;
-        signed_out|missing_dep|bad_shape)
+        signed_out|missing_dep|bad_shape|no_quota)
           notes=("$crit"$'\x1f'"$(problem_text "$p" "$status")") draws_windows=0 ;;
         error) notes=("$crit"$'\x1f'"$(problem_text "$p" "$status")") ;;
       esac

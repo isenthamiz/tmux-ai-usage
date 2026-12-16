@@ -84,6 +84,13 @@ Cursor   !error Temporary error; retrying automatically.
 OUT
 }
 
+@test "a plan with no quota is explained, without its earlier windows" {
+  snap cursor no_quota 0 wk:35:86400
+  matches "$(details 80 | grep -A1 '^Cursor')" <<'OUT'
+Cursor   !plan Your plan includes no quota.
+OUT
+}
+
 @test "an error keeps the last good windows, with the problem under them" {
   snap codex error 0 5h:81:2820
   matches "$(details 80 | grep -A1 '^Codex')" <<'OUT'
