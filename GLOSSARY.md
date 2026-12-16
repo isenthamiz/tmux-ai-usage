@@ -1,6 +1,6 @@
 # Glossary
 
-**Provider**: An AI coding agent whose plan quota the plugin reports on: Claude, Codex, or Cursor. One account per provider.
+**Provider**: An AI coding agent whose plan quota the plugin reports on: Claude, Codex, or Grok Build (formerly Cursor). One account per provider.
 
 **Plan quota**: The usage allowance granted by a provider's subscription plan, measured within a quota window. Distinct from *spend* (money or tokens against a self-set budget) and *session context* (how full one conversation's context window is), neither of which the plugin reports.
 

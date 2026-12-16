@@ -1,7 +1,7 @@
 #!/bin/bash
-# Test double for sqlite3. Returns CURSOR_SHIM_TOKEN for the accessToken query.
-# CURSOR_SHIM_DB_FAIL=closed: the app has quit, so only an immutable read-only
-# URI naming an existing file opens. CURSOR_SHIM_DB_FAIL=all: nothing opens.
+# Test double for sqlite3. Returns GROK_SHIM_TOKEN for the accessToken query.
+# GROK_SHIM_DB_FAIL=closed: the app has quit, so only an immutable read-only
+# URI naming an existing file opens. GROK_SHIM_DB_FAIL=all: nothing opens.
 cannot_open() {
   echo "Error: in prepare, unable to open database file (14)" >&2
   exit 1
@@ -21,13 +21,13 @@ opens_immutable() { # sqlite3 args
   [ -f "$(printf '%b' "${path//%/\\x}")" ]
 }
 
-case ${CURSOR_SHIM_DB_FAIL:-} in
+case ${GROK_SHIM_DB_FAIL:-} in
   all) cannot_open ;;
   closed) opens_immutable "$@" || cannot_open ;;
 esac
 
 if printf '%s\n' "$*" | grep -q "cursorAuth/accessToken"; then
-  printf '%s' "${CURSOR_SHIM_TOKEN:-}"
+  printf '%s' "${GROK_SHIM_TOKEN:-}"
   exit 0
 fi
 echo "sqlite3 shim: unsupported query" >&2

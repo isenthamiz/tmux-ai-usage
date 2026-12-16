@@ -90,24 +90,24 @@ NOW=1795074751
   [ "$output" = "$(nested "$p" "$p" "$p" "$p" '#[fg=#f38ba8]cx!')" ]
 }
 
-seed_pending_problem_ok() { # claude pending, codex signed_out, cursor ok
+seed_pending_problem_ok() { # claude pending, codex signed_out, grok ok
   rm -f "$CACHE/claude.json"
   seed_status signed_out
-  seed_snapshot_cursor unified-weekly "$NOW"
+  seed_snapshot_grok unified-weekly "$NOW"
 }
 
 @test "in #{ai_usage} a provider in a problem state keeps its place and separator at step 1" {
   seed_pending_problem_ok
   opt @ai_usage_step 1
   AI_USAGE_NOW=$NOW AI_USAGE_NO_REFRESH=1 run render all
-  [ "$output" = '#[fg=#6c7086]cl …#[fg=#6c7086] │ #[fg=#f38ba8]cx !login#[fg=#6c7086] │ #[fg=#bac2de]cu #[fg=#a6e3a1]▰▰▰▱▱ #[fg=#6c7086]2d1h#[fg=default]' ]
+  [ "$output" = '#[fg=#6c7086]cl …#[fg=#6c7086] │ #[fg=#f38ba8]cx !login#[fg=#6c7086] │ #[fg=#bac2de]gb #[fg=#a6e3a1]▰▰▰▱▱ #[fg=#6c7086]2d1h#[fg=default]' ]
 }
 
 @test "in #{ai_usage} at step 4 pending is a dim label and a problem is label!" {
   seed_pending_problem_ok
   opt @ai_usage_step 4
   AI_USAGE_NOW=$NOW AI_USAGE_NO_REFRESH=1 run render all
-  [ "$output" = '#[fg=#6c7086]cl #[fg=#f38ba8]cx! #[fg=#a6e3a1]cu#[fg=default]' ]
+  [ "$output" = '#[fg=#6c7086]cl #[fg=#f38ba8]cx! #[fg=#a6e3a1]gb#[fg=default]' ]
 }
 
 @test "an error with windows but no good reading ever shows !error" {

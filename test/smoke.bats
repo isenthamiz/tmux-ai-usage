@@ -13,13 +13,13 @@ setup() {
 @test "smoke fetches each provider and prints usage-only JSON" {
   setup_codex primary-only
   setup_claude five-hour-weekly
-  setup_cursor unified
+  setup_grok unified
   AI_USAGE_NOW=$NOW run smoke
   [ "$status" -eq 0 ]
   [ "$(curl_calls)" -ge 1 ]
   [ "$(claude_calls)" -ge 1 ]
   echo "$output" | grep -q '"used_pct"'
-  echo "$output" | grep -qE '"provider":\s*"(codex|claude|cursor)"'
+  echo "$output" | grep -qE '"provider":\s*"(codex|claude|grok)"'
   [[ "$output" != *access_token* ]]
   [[ "$output" != *test-token* ]]
 }

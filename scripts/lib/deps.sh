@@ -35,7 +35,7 @@ find_openssl() {
   echo "$p"
 }
 
-cursor_missing_dep() { # prints first missing dependency name
+grok_missing_dep() { # prints first missing dependency name
   find_binary curl >/dev/null || { echo curl; return 0; }
   find_binary sqlite3 >/dev/null || { echo sqlite3; return 0; }
   find_binary security >/dev/null || { echo security; return 0; }

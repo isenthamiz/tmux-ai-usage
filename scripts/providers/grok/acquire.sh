@@ -1,12 +1,13 @@
 #!/bin/bash
-# Cursor plan quota from cursor.com dashboard APIs. Read-only token from the app DB.
+# Grok Build (formerly Cursor) plan quota from cursor.com dashboard APIs. Read-only token
+# from the app DB. The app's files, Keychain item and endpoints still carry the Cursor name.
 # Exits 2 = signed_out, 3 = missing_dep (Keychain), 1 = transient error.
 DIR_LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/lib"
 # shellcheck source=scripts/lib/deps.sh
 . "$DIR_LIB/deps.sh"
 
 now=${AI_USAGE_NOW:-$(date +%s)}
-state_db="${CURSOR_STATE_DB:-$HOME/Library/Application Support/Cursor/User/globalStorage/state.vscdb}"
+state_db="${GROK_STATE_DB:-$HOME/Library/Application Support/Cursor/User/globalStorage/state.vscdb}"
 
 _jwt_payload_b64() {
   local jwt=$1 part
@@ -105,7 +106,7 @@ _check_expiry() { # jwt
   claims=$(_jwt_claims "$jwt") || return 1
   exp=$(printf '%s' "$claims" | jq -r '.exp // empty')
   if [ -n "$exp" ] && [ "$exp" -le "$now" ]; then
-    echo "Cursor session token expired" >&2
+    echo "Grok Build session token expired" >&2
     exit 2
   fi
 }
@@ -116,11 +117,11 @@ if ! openssl_bin=$(find_openssl); then
 fi
 
 if ! stored=$(_read_stored_token "$state_db"); then
-  echo "could not read the Cursor app's database" >&2
+  echo "could not read the Grok Build app's database" >&2
   exit 1
 fi
 if [ -z "$stored" ]; then
-  echo "no Cursor sign-in" >&2
+  echo "no Grok Build sign-in" >&2
   exit 2
 fi
 
@@ -130,13 +131,13 @@ if [ "$decrypt_rc" -eq 3 ]; then
   exit 3
 fi
 if [ -z "$jwt" ] || [ "${jwt:0:3}" != "eyJ" ]; then
-  echo "no Cursor sign-in" >&2
+  echo "no Grok Build sign-in" >&2
   exit 2
 fi
 
 _check_expiry "$jwt"
 cookie=$(_cookie_for "$jwt") || {
-  echo "no Cursor sign-in" >&2
+  echo "no Grok Build sign-in" >&2
   exit 2
 }
 

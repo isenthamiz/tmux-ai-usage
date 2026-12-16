@@ -22,21 +22,21 @@ NOW=1795074751
 seed_all_providers() {
   seed_snapshot_claude five-hour-weekly "$NOW"
   seed_snapshot primary-secondary "$NOW"
-  seed_snapshot_cursor unified-weekly "$NOW"
+  seed_snapshot_grok unified-weekly "$NOW"
 }
 
 @test "#{ai_usage} at full joins pieces with the separator, with no percentage" {
   seed_all_providers
   opt @ai_usage_step full
   AI_USAGE_NOW=$NOW run render all
-  [ "$output" = '#[fg=#bac2de]cl #[fg=#6c7086]wk #[fg=#f9e2af]▰▰▰▱▱ #[fg=#6c7086]7d2h#[fg=#6c7086] │ #[fg=#bac2de]cx #[fg=#6c7086]5h #[fg=#f9e2af]▰▰▰▰▱ #[fg=#6c7086]47m#[fg=#6c7086] │ #[fg=#bac2de]cu #[fg=#6c7086]wk #[fg=#a6e3a1]▰▰▰▱▱ #[fg=#6c7086]2d1h#[fg=default]' ]
+  [ "$output" = '#[fg=#bac2de]cl #[fg=#6c7086]wk #[fg=#f9e2af]▰▰▰▱▱ #[fg=#6c7086]7d2h#[fg=#6c7086] │ #[fg=#bac2de]cx #[fg=#6c7086]5h #[fg=#f9e2af]▰▰▰▰▱ #[fg=#6c7086]47m#[fg=#6c7086] │ #[fg=#bac2de]gb #[fg=#6c7086]wk #[fg=#a6e3a1]▰▰▰▱▱ #[fg=#6c7086]2d1h#[fg=default]' ]
 }
 
 @test "step 1 drops the window label and keeps the separator" {
   seed_all_providers
   opt @ai_usage_step 1
   AI_USAGE_NOW=$NOW run render all
-  [ "$output" = '#[fg=#bac2de]cl #[fg=#f9e2af]▰▰▰▱▱ #[fg=#6c7086]7d2h#[fg=#6c7086] │ #[fg=#bac2de]cx #[fg=#f9e2af]▰▰▰▰▱ #[fg=#6c7086]47m#[fg=#6c7086] │ #[fg=#bac2de]cu #[fg=#a6e3a1]▰▰▰▱▱ #[fg=#6c7086]2d1h#[fg=default]' ]
+  [ "$output" = '#[fg=#bac2de]cl #[fg=#f9e2af]▰▰▰▱▱ #[fg=#6c7086]7d2h#[fg=#6c7086] │ #[fg=#bac2de]cx #[fg=#f9e2af]▰▰▰▰▱ #[fg=#6c7086]47m#[fg=#6c7086] │ #[fg=#bac2de]gb #[fg=#a6e3a1]▰▰▰▱▱ #[fg=#6c7086]2d1h#[fg=default]' ]
 }
 
 @test "step 2 joins with one space and drops the countdown unless crit" {
@@ -44,7 +44,7 @@ seed_all_providers() {
   seed_window 5h 90 $((NOW + 2820))
   opt @ai_usage_step 2
   AI_USAGE_NOW=$NOW run render all
-  [ "$output" = '#[fg=#bac2de]cl #[fg=#f9e2af]▰▰▰▱▱ #[fg=#bac2de]cx #[fg=#f38ba8]▰▰▰▰▰ #[fg=#6c7086]47m #[fg=#bac2de]cu #[fg=#a6e3a1]▰▰▰▱▱#[fg=default]' ]
+  [ "$output" = '#[fg=#bac2de]cl #[fg=#f9e2af]▰▰▰▱▱ #[fg=#bac2de]cx #[fg=#f38ba8]▰▰▰▰▰ #[fg=#6c7086]47m #[fg=#bac2de]gb #[fg=#a6e3a1]▰▰▰▱▱#[fg=default]' ]
 }
 
 @test "step 3 shows the percentage in place of the progress bar" {
@@ -52,27 +52,27 @@ seed_all_providers() {
   seed_window 5h 90 $((NOW + 2820))
   opt @ai_usage_step 3
   AI_USAGE_NOW=$NOW run render all
-  [ "$output" = '#[fg=#bac2de]cl #[fg=#f9e2af]67% #[fg=#bac2de]cx #[fg=#f38ba8]90% #[fg=#6c7086]47m #[fg=#bac2de]cu #[fg=#a6e3a1]58%#[fg=default]' ]
+  [ "$output" = '#[fg=#bac2de]cl #[fg=#f9e2af]67% #[fg=#bac2de]cx #[fg=#f38ba8]90% #[fg=#6c7086]47m #[fg=#bac2de]gb #[fg=#a6e3a1]58%#[fg=default]' ]
 }
 
 @test "step 4 shows each provider label in its usage colour" {
   seed_all_providers
   opt @ai_usage_step 4
   AI_USAGE_NOW=$NOW run render all
-  [ "$output" = '#[fg=#f9e2af]cl #[fg=#f9e2af]cx #[fg=#a6e3a1]cu#[fg=default]' ]
+  [ "$output" = '#[fg=#f9e2af]cl #[fg=#f9e2af]cx #[fg=#a6e3a1]gb#[fg=default]' ]
 }
 
 @test "a custom separator is used at full and step 1 only" {
   seed_all_providers
-  opt @ai_usage_providers 'codex cursor'
+  opt @ai_usage_providers 'codex grok'
   opt @ai_usage_separator '::'
   AI_USAGE_NOW=$NOW run render all
   [ "$output" = "$(nested \
-    '#[fg=#bac2de]cx #[fg=#6c7086]5h #[fg=#f9e2af]▰▰▰▰▱ #[fg=#6c7086]47m#[fg=#6c7086]::#[fg=#bac2de]cu #[fg=#6c7086]wk #[fg=#a6e3a1]▰▰▰▱▱ #[fg=#6c7086]2d1h' \
-    '#[fg=#bac2de]cx #[fg=#f9e2af]▰▰▰▰▱ #[fg=#6c7086]47m#[fg=#6c7086]::#[fg=#bac2de]cu #[fg=#a6e3a1]▰▰▰▱▱ #[fg=#6c7086]2d1h' \
-    '#[fg=#bac2de]cx #[fg=#f9e2af]▰▰▰▰▱ #[fg=#bac2de]cu #[fg=#a6e3a1]▰▰▰▱▱' \
-    '#[fg=#bac2de]cx #[fg=#f9e2af]81% #[fg=#bac2de]cu #[fg=#a6e3a1]58%' \
-    '#[fg=#f9e2af]cx #[fg=#a6e3a1]cu')" ]
+    '#[fg=#bac2de]cx #[fg=#6c7086]5h #[fg=#f9e2af]▰▰▰▰▱ #[fg=#6c7086]47m#[fg=#6c7086]::#[fg=#bac2de]gb #[fg=#6c7086]wk #[fg=#a6e3a1]▰▰▰▱▱ #[fg=#6c7086]2d1h' \
+    '#[fg=#bac2de]cx #[fg=#f9e2af]▰▰▰▰▱ #[fg=#6c7086]47m#[fg=#6c7086]::#[fg=#bac2de]gb #[fg=#a6e3a1]▰▰▰▱▱ #[fg=#6c7086]2d1h' \
+    '#[fg=#bac2de]cx #[fg=#f9e2af]▰▰▰▰▱ #[fg=#bac2de]gb #[fg=#a6e3a1]▰▰▰▱▱' \
+    '#[fg=#bac2de]cx #[fg=#f9e2af]81% #[fg=#bac2de]gb #[fg=#a6e3a1]58%' \
+    '#[fg=#f9e2af]cx #[fg=#a6e3a1]gb')" ]
 }
 
 @test "bar width 0 puts the percentage where the progress bar would be at every step" {
@@ -121,10 +121,10 @@ seed_all_providers() {
 
 @test "before tmux 3.2 #{ai_usage} renders the full step" {
   seed_all_providers
-  opt @ai_usage_providers 'codex cursor'
+  opt @ai_usage_providers 'codex grok'
   opt @ai_usage_tmux_version 3.1c
   AI_USAGE_NOW=$NOW run render all
-  [ "$output" = '#[fg=#bac2de]cx #[fg=#6c7086]5h #[fg=#f9e2af]▰▰▰▰▱ #[fg=#6c7086]47m#[fg=#6c7086] │ #[fg=#bac2de]cu #[fg=#6c7086]wk #[fg=#a6e3a1]▰▰▰▱▱ #[fg=#6c7086]2d1h#[fg=default]' ]
+  [ "$output" = '#[fg=#bac2de]cx #[fg=#6c7086]5h #[fg=#f9e2af]▰▰▰▰▱ #[fg=#6c7086]47m#[fg=#6c7086] │ #[fg=#bac2de]gb #[fg=#6c7086]wk #[fg=#a6e3a1]▰▰▰▱▱ #[fg=#6c7086]2d1h#[fg=default]' ]
 }
 
 @test "before tmux 3.2 a forced step still applies" {

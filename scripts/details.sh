@@ -18,7 +18,7 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 SELF="$DIR/details.sh"
 BAR_CELLS=10
-TABLE_WIDTH=56   # the widest table line: header and window rows
+TABLE_WIDTH=58   # the widest table line: header and window rows
 PADDING=1        # cells of space inside the popup border, on every side
 CHROME=$((2 * PADDING + 2))   # padding on both sides plus the border
 TITLE=' AI usage · q close '   # as shown; styled_title colours it
@@ -43,7 +43,7 @@ ansi() { # tmux-colour
 }
 
 provider_name() {
-  case $1 in claude) echo Claude ;; codex) echo Codex ;; cursor) echo Cursor ;; esac
+  case $1 in claude) echo Claude ;; codex) echo Codex ;; grok) echo Grok Build ;; esac
 }
 
 # The fix for a snapshot status, in words.
@@ -51,7 +51,7 @@ fix_text() { # provider status
   case $1/$2 in
     claude/signed_out) echo "Run \`claude\` in a terminal and log in." ;;
     codex/signed_out) echo "Run \`codex login\`." ;;
-    cursor/signed_out) echo "Open the Cursor app and sign in." ;;
+    grok/signed_out) echo "Open Grok Build (formerly Cursor) and sign in." ;;
     */missing_dep) echo "Something it needs is missing. Run doctor.sh to see what." ;;
     */bad_shape) echo "The provider answered in a format the plugin doesn't know. The plugin may need an update." ;;
     */no_quota) echo "Your plan includes no quota." ;;
@@ -74,7 +74,7 @@ choose_layout() { # client_width
   else
     LAYOUT=line NOTE_WIDTH=$room
     # Wrapping still needs room for a word after the indent.
-    [ "$NOTE_WIDTH" -lt 16 ] && NOTE_WIDTH=16
+    [ "$NOTE_WIDTH" -lt 19 ] && NOTE_WIDTH=19
   fi
 }
 
@@ -138,12 +138,10 @@ draw() {
   local narrow=0
   [ "$LAYOUT" = line ] && narrow=1
 
-  local name_w=8 indent='         '
-  if [ "$narrow" -eq 1 ]; then
-    name_w=7; indent='        '
-  else
+  local name_w=10 indent='           '   # as wide as "Grok Build"
+  if [ "$narrow" -eq 0 ]; then
     printf '%s%s%s\n' "$dim" \
-      "$(rstrip "$(printf '%-8s %-10s %-16s %-9s %s' Provider Window Usage 'Resets in' 'Resets at')")" "$RESET"
+      "$(rstrip "$(printf '%-10s %-10s %-16s %-9s %s' Provider Window Usage 'Resets in' 'Resets at')")" "$RESET"
   fi
 
   # P rows: provider status ok_at.  W rows: provider label pct resets_at.

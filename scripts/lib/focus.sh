@@ -5,7 +5,7 @@
 # The provider a script belongs to, from its install path, or nothing.
 _provider_for_script() { # path
   case $1 in
-    */cursor-agent/*) echo cursor ;;
+    */cursor-agent/*) echo grok ;;
     */claude-code/*) echo claude ;;
     */@openai/codex/*|codex.js|*/codex.js) echo codex ;;
     *) return 1 ;;
@@ -17,7 +17,9 @@ _provider_for_program() { # name-or-path
   case ${1##*/} in
     claude|claude.exe) echo claude ;;
     codex) echo codex ;;
-    cursor-agent) echo cursor ;;
+    # grok links to agent-host-<version>-<platform>, the name tmux reports. A
+    # bare `agent`, its other link, is too generic to match.
+    grok|agent-host|agent-host-*|cursor-agent) echo grok ;;
     *) _provider_for_script "$1" ;;
   esac
 }
@@ -52,7 +54,7 @@ _provider_for_process() { # args
   return 1
 }
 
-# Prints claude, codex or cursor, or nothing when the pane runs no agent.
+# Prints claude, codex or grok, or nothing when the pane runs no agent.
 # Only `node` or a shell costs a fork: one `ps -t <tty>`, of which only the
 # foreground process group counts, the group tmux itself reads.
 focus_provider() { # pane_current_command pane_tty

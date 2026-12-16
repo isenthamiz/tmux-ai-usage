@@ -14,7 +14,7 @@ interpolate_cmd() {
   value=${value//\#\{ai_usage\}/#(\'$DIR/scripts/render.sh\' all$all_args)}
   value=${value//\#\{ai_usage_claude\}/#(\'$DIR/scripts/render.sh\' claude)}
   value=${value//\#\{ai_usage_codex\}/#(\'$DIR/scripts/render.sh\' codex)}
-  value=${value//\#\{ai_usage_cursor\}/#(\'$DIR/scripts/render.sh\' cursor)}
+  value=${value//\#\{ai_usage_grok\}/#(\'$DIR/scripts/render.sh\' grok)}
   printf '%s' "$value"
 }
 
@@ -24,7 +24,7 @@ interpolate_jq_missing() {
   value=${value//\#\{ai_usage\}/$token}
   value=${value//\#\{ai_usage_claude\}/$token}
   value=${value//\#\{ai_usage_codex\}/$token}
-  value=${value//\#\{ai_usage_cursor\}/$token}
+  value=${value//\#\{ai_usage_grok\}/$token}
   printf '%s' "$value"
 }
 

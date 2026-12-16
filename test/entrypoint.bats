@@ -167,3 +167,59 @@ OPTS
   PATH="$BATS_TEST_TMPDIR/bin:$PATH" load_plugin
   [ ! -s "$TMUX_SHIM_BIND_LOG" ]
 }
+
+RENAMED='tmux-ai-usage: cursor is now grok, update your tmux config'
+
+@test "#{ai_usage_grok} is replaced at load" {
+  echo 'status-right #{ai_usage_grok}' >"$TMUX_SHIM_OPTIONS"
+  load_plugin
+  grep -Fxq "set-option -gq status-right #('$ROOT/scripts/render.sh' grok)" "$TMUX_SHIM_SET_LOG"
+  [ ! -s "$TMUX_SHIM_MSG_LOG" ]
+}
+
+@test "cursor in @ai_usage_providers is dropped with the rename message only" {
+  printf '%s\n' 'status-right #{ai_usage}' '@ai_usage_providers claude cursor' >"$TMUX_SHIM_OPTIONS"
+  load_plugin
+  [ "$(cat "$TMUX_SHIM_MSG_LOG")" = "$RENAMED" ]
+  grep -Fxq 'set-option -gq @ai_usage_providers claude' "$TMUX_SHIM_SET_LOG"
+}
+
+@test "cursor as the only provider falls back to the default list" {
+  printf '%s\n' 'status-right #{ai_usage}' '@ai_usage_providers cursor' >"$TMUX_SHIM_OPTIONS"
+  load_plugin
+  [ "$(cat "$TMUX_SHIM_MSG_LOG")" = "$RENAMED" ]
+  grep -Fxq 'set-option -gq @ai_usage_providers claude codex grok' "$TMUX_SHIM_SET_LOG"
+}
+
+@test "an unknown provider next to cursor is still reported" {
+  printf '%s\n' 'status-right #{ai_usage}' '@ai_usage_providers codex cursor bogus' >"$TMUX_SHIM_OPTIONS"
+  load_plugin
+  grep -Fq '@ai_usage_providers invalid (bogus)' "$TMUX_SHIM_MSG_LOG"
+  grep -Fxq "$RENAMED" "$TMUX_SHIM_MSG_LOG"
+}
+
+@test "the old token shows the rename message and is not translated" {
+  for side in status-left status-right; do
+    : >"$TMUX_SHIM_MSG_LOG"
+    echo "$side #{ai_usage_cursor}" >"$TMUX_SHIM_OPTIONS"
+    load_plugin
+    [ "$(cat "$TMUX_SHIM_MSG_LOG")" = "$RENAMED" ]
+    grep -Fxq "set-option -gq $side #{ai_usage_cursor}" "$TMUX_SHIM_SET_LOG"
+  done
+}
+
+@test "each old option shows the rename message" {
+  for option in '@ai_usage_cursor_window wk' '@ai_usage_cursor_label cu'; do
+    : >"$TMUX_SHIM_MSG_LOG"
+    printf '%s\n' 'status-right #{ai_usage}' "$option" >"$TMUX_SHIM_OPTIONS"
+    load_plugin
+    [ "$(cat "$TMUX_SHIM_MSG_LOG")" = "$RENAMED" ]
+  done
+}
+
+@test "several old names show the rename message once" {
+  printf '%s\n' 'status-right #{ai_usage_cursor}' '@ai_usage_providers claude cursor' \
+    '@ai_usage_cursor_window wk' '@ai_usage_cursor_label cu' >"$TMUX_SHIM_OPTIONS"
+  load_plugin
+  [ "$(cat "$TMUX_SHIM_MSG_LOG")" = "$RENAMED" ]
+}

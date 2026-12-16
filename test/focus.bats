@@ -12,7 +12,7 @@ setup() {
   : >"$PS_SHIM_OUTPUT"
   seed_snapshot_claude five-hour-weekly "$NOW"
   seed_snapshot primary-secondary "$NOW"
-  seed_snapshot_cursor unified-weekly "$NOW"
+  seed_snapshot_grok unified-weekly "$NOW"
   opt @ai_usage_step 4
 }
 
@@ -21,8 +21,8 @@ TTY=/dev/ttys008
 
 CL='#[fg=#f9e2af]cl#[fg=default]'
 CX='#[fg=#f9e2af]cx#[fg=default]'
-CU='#[fg=#a6e3a1]cu#[fg=default]'
-ALL='#[fg=#f9e2af]cl #[fg=#f9e2af]cx #[fg=#a6e3a1]cu#[fg=default]'
+GB='#[fg=#a6e3a1]gb#[fg=default]'
+ALL='#[fg=#f9e2af]cl #[fg=#f9e2af]cx #[fg=#a6e3a1]gb#[fg=default]'
 
 # Each process row: its args, in the foreground process group unless it
 # starts with "bg ". Written as `ps -o pgid=,tpgid=,args=` would print them.
@@ -53,11 +53,30 @@ ps_calls() { wc -l <"$PS_SHIM_LOG" | tr -d ' '; }
   [ "$(ps_calls)" = 0 ]
 }
 
-@test "Cursor runs as node: one ps finds the cursor-agent path" {
+@test "the older Cursor CLI runs as node: one ps finds the cursor-agent path" {
   [ "$(pane node \
     'bg -zsh' \
-    '/Users/me/.local/bin/agent --use-system-ca /Users/me/.local/share/cursor-agent/versions/2026.11.19-f005e9d/index.js')" = "$CU" ]
+    '/Users/me/.local/bin/agent --use-system-ca /Users/me/.local/share/cursor-agent/versions/2026.11.19-f005e9d/index.js')" = "$GB" ]
   [ "$(cat "$PS_SHIM_LOG")" = "-t $TTY -o pgid=,tpgid=,args=" ]
+}
+
+@test "Grok Build's CLI focuses by name alone" {
+  # grok and cursor-agent link to agent-host-<version>-<platform>; tmux
+  # reports the file behind the link, cut to 15 characters.
+  [ "$(pane agent-host-2.0.)" = "$GB" ]
+  [ "$(pane agent-host)" = "$GB" ]
+  [ "$(pane grok)" = "$GB" ]
+  [ "$(pane cursor-agent)" = "$GB" ]
+  [ "$(ps_calls)" = 0 ]
+}
+
+@test "grok behind a shell wrapper is found by ps" {
+  [ "$(pane bash 'bg -zsh' '/bin/bash wrap.sh' '/Users/me/.local/bin/grok')" = "$GB" ]
+}
+
+@test "a bare agent is too generic to focus" {
+  [ "$(pane agent)" = "$ALL" ]
+  [ "$(pane bash 'bg -zsh' '/bin/bash wrap.sh' '/Users/me/bin/agent')" = "$ALL" ]
 }
 
 @test "Codex on older Node runs as node: ps finds the codex path" {
@@ -85,8 +104,8 @@ ps_calls() { wc -l <"$PS_SHIM_LOG" | tr -d ' '; }
 }
 
 @test "focus on a provider not in @ai_usage_providers is ignored" {
-  opt @ai_usage_providers '"claude cursor"'
-  [ "$(pane codex)" = '#[fg=#f9e2af]cl #[fg=#a6e3a1]cu#[fg=default]' ]
+  opt @ai_usage_providers '"claude grok"'
+  [ "$(pane codex)" = '#[fg=#f9e2af]cl #[fg=#a6e3a1]gb#[fg=default]' ]
 }
 
 @test "focus overrides rotation" {
@@ -98,7 +117,7 @@ ps_calls() { wc -l <"$PS_SHIM_LOG" | tr -d ' '; }
 }
 
 @test "a per-provider token ignores focus" {
-  [ "$(AI_USAGE_NOW=$NOW AI_USAGE_NO_REFRESH=1 render cursor codex "$TTY")" = "$CU" ]
+  [ "$(AI_USAGE_NOW=$NOW AI_USAGE_NO_REFRESH=1 render grok codex "$TTY")" = "$GB" ]
 }
 
 @test "steps apply to the focused provider" {

@@ -2,7 +2,7 @@
 load test_helper
 
 normalize() { # fixture now
-  jq --argjson now "$2" -L "$ROOT/scripts/lib" -f "$ROOT/scripts/providers/cursor/normalize.jq" "$FIXTURES/cursor/$1.json"
+  jq --argjson now "$2" -L "$ROOT/scripts/lib" -f "$ROOT/scripts/providers/grok/normalize.jq" "$FIXTURES/grok/$1.json"
 }
 
 NOW=1795074751
@@ -26,7 +26,7 @@ NOW=1795074751
 @test "an unrecognised shape is bad_shape with no windows" {
   run normalize malformed "$NOW"
   [ "$status" -eq 0 ]
-  [ "$(echo "$output" | jq -c '{status, windows, error}')" = '{"status":"bad_shape","windows":[],"error":"unrecognised Cursor usage response"}' ]
+  [ "$(echo "$output" | jq -c '{status, windows, error}')" = '{"status":"bad_shape","windows":[],"error":"unrecognised Grok Build usage response"}' ]
 }
 
 @test "a unified plan with no included quota is no_quota with no windows" {
@@ -37,8 +37,8 @@ NOW=1795074751
 
 # The status of a fixture after a jq edit.
 status_after() { # fixture jq-edit
-  jq "$2" "$FIXTURES/cursor/$1.json" |
-    jq -r --argjson now "$NOW" -L "$ROOT/scripts/lib" "$(cat "$ROOT/scripts/providers/cursor/normalize.jq") | .status"
+  jq "$2" "$FIXTURES/grok/$1.json" |
+    jq -r --argjson now "$NOW" -L "$ROOT/scripts/lib" "$(cat "$ROOT/scripts/providers/grok/normalize.jq") | .status"
 }
 
 @test "a unified response without usage stays bad_shape unless the included limit is zero" {

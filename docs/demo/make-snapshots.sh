@@ -28,27 +28,27 @@ claude_5h=$(window 5h 30 7980 $FIVE_H)
 claude_wk=$(window wk 71 274000 $WEEK)
 codex_5h=$(window 5h 42 2820 $FIVE_H)
 codex_wk=$(window wk 20 400000 $WEEK)
-cursor_wk=$(window wk 23 353000 $WEEK)
+grok_wk=$(window wk 23 353000 $WEEK)
 
-# Codex has signed out; Cursor's last good reading is 3 hours old.
+# Codex has signed out; Grok Build's last good reading is 3 hours old.
 signed_out_codex() { snapshot codex signed_out "$((now - HOUR))" "$codex_5h" "$codex_wk"; }
-stale_cursor() { snapshot cursor ok "$((now - 3 * HOUR))" "$(window wk 15 353000 $WEEK)"; }
+stale_grok() { snapshot grok ok "$((now - 3 * HOUR))" "$(window wk 15 353000 $WEEK)"; }
 
 case $preset in
   normal)
     snapshot claude ok "$now" "$claude_5h" "$claude_wk"
     snapshot codex ok "$now" "$codex_5h" "$codex_wk"
-    snapshot cursor ok "$now" "$cursor_wk"
+    snapshot grok ok "$now" "$grok_wk"
     ;;
   popup)
     snapshot claude ok "$now" "$claude_5h" "$claude_wk" "$(window wk-opus 48 274000 $WEEK)"
     signed_out_codex
-    stale_cursor
+    stale_grok
     ;;
   problems)
     snapshot claude ok "$now" "$claude_5h" "$(window wk 62 274000 $WEEK)"
     signed_out_codex
-    stale_cursor
+    stale_grok
     ;;
   *)
     echo "make-snapshots.sh: unknown preset '$preset'" >&2

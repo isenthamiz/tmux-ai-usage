@@ -1,8 +1,8 @@
 # tmux-ai-usage
 
-See how much of your Claude, Codex and Cursor plan quota you've used, and when it resets, right in the tmux status line.
+See how much of your Claude, Codex and Grok Build (formerly Cursor) plan quota you've used, and when it resets, right in the tmux status line.
 
-![A tmux window whose status line shows three usage bars: cl wk at 71% in yellow, cx 5h at 42% and cu wk at 23% in green, each with the time until it resets](docs/images/hero.png)
+![A tmux window whose status line shows three usage bars: cl wk at 71% in yellow, cx 5h at 42% and gb wk at 23% in green, each with the time until it resets](docs/images/hero.png)
 
 - One **usage bar** per provider: which quota window, how full it is, and the time until it resets.
 - Green, then yellow from 60%, then red from 85%.
@@ -20,15 +20,15 @@ Terms such as *plan quota*, *quota window* and *usage snapshot* are defined in [
    set -g @plugin 'catppuccin/tmux'          # your theme, if you use one
    set -g @plugin 'isenthamiz/tmux-ai-usage' # after the theme
 
-   set -g @ai_usage_providers 'claude codex cursor'   # keep only the ones you use
+   set -g @ai_usage_providers 'claude codex grok'   # keep only the ones you use
    set -g status-right '#{ai_usage} │ %H:%M'
 
    run '~/.tmux/plugins/tpm/tpm'
    ```
 
 2. In tmux, press `prefix + I` to install the plugin.
-3. Install `jq`: `brew install jq`. Cursor needs a little more; see [Requirements](#requirements).
-4. Sign in to each provider you kept: run `claude` once, run `codex login`, and open the Cursor app.
+3. Install `jq`: `brew install jq`. Grok Build needs a little more; see [Requirements](#requirements).
+4. Sign in to each provider you kept: run `claude` once, run `codex login`, and open the Grok Build app (it may still be called Cursor on your Mac).
 5. Press `prefix + r` to reload tmux (or restart it).
 
 You should now see the usage bars in your status line, as in the picture above. For a moment each provider shows its label dimmed with `…` (for example `cl …`), until its first reading arrives. Nothing showing, or a literal `#{ai_usage}`? See [Troubleshooting](#troubleshooting).
@@ -57,7 +57,7 @@ You put a token in your status line, and when tmux loads, the plugin swaps it fo
 | Token | Shows |
 |---|---|
 | `#{ai_usage}` | All your providers in one place: side by side, or one at a time with [rotation](#one-provider-at-a-time) or [focus](#only-the-agent-in-this-pane) |
-| `#{ai_usage_claude}`, `#{ai_usage_codex}`, `#{ai_usage_cursor}` | One provider each, so you can put them in different places |
+| `#{ai_usage_claude}`, `#{ai_usage_codex}`, `#{ai_usage_grok}` | One provider each, so you can put them in different places |
 
 A plain status line:
 
@@ -75,7 +75,7 @@ Each provider in its own place:
 
 ```tmux
 set -g status-left '#{ai_usage_claude} '
-set -g status-right '#{ai_usage_cursor} │ %H:%M'
+set -g status-right '#{ai_usage_grok} │ %H:%M'
 ```
 
 Good to know:
@@ -87,7 +87,7 @@ Good to know:
 
 ### Narrow terminals shrink the usage bars
 
-![The status line narrowing: the window labels go, then the countdowns, then the progress bars become percentages, then only the coloured labels cl cx cu remain](docs/images/steps.gif)
+![The status line narrowing: the window labels go, then the countdowns, then the progress bars become percentages, then only the coloured labels cl cx gb remain](docs/images/steps.gif)
 
 *Breakpoints scaled down for the picture; the defaults are 180 / 140 / 110 / 80 columns.*
 
@@ -115,7 +115,7 @@ Shrinking automatically needs tmux 3.2 or newer; older tmux shows the full step 
 
 ### One provider at a time
 
-![A single slot in the status line switching from cl to cx to cu](docs/images/rotation.gif)
+![A single slot in the status line switching from cl to cx to gb](docs/images/rotation.gif)
 
 With **rotation**, `#{ai_usage}` shows one provider at a time, each for an equal turn (10 seconds by default, rounded up to whole `status-interval` ticks). It's for a crowded status line where you still want to keep an eye on every provider.
 
@@ -130,7 +130,7 @@ It applies on the next redraw, with no reload. Only `#{ai_usage}` rotates, and w
 
 ![Three panes: the status line shows cl while the Claude pane is active, cx in the Codex pane, and rotates through all three in a plain shell pane](docs/images/focus.gif)
 
-With **focus**, `#{ai_usage}` shows only the provider whose AI agent runs in the pane you're in: Claude Code, Codex, or Cursor's CLI. In a plain shell pane you get the usual view. It's for running agents in separate panes when you only care about the one in front of you.
+With **focus**, `#{ai_usage}` shows only the provider whose AI agent runs in the pane you're in: Claude Code, Codex, or Grok Build's CLI. In a plain shell pane you get the usual view. It's for running agents in separate panes when you only care about the one in front of you.
 
 ```tmux
 set -g @ai_usage_focus on
@@ -149,7 +149,7 @@ Details in [Focus](#focus).
 
 ### Everything at once: the details popup
 
-![The details popup: Claude's wk, wk-opus and 5h windows with progress bars, percentages and reset times; Codex showing !login with "Run codex login"; Cursor marked as a stale reading](docs/images/popup.png)
+![The details popup: Claude's wk, wk-opus and 5h windows with progress bars, percentages and reset times; Codex showing !login with "Run codex login"; Grok Build marked as a stale reading](docs/images/popup.png)
 
 Press `prefix + u` for every quota window of every provider: its progress bar, percentage, time until reset and the reset as local clock time. Problems are spelled out with their fix. Use it to check the weekly window while the bar shows the 5-hour one, or to find out what a `!` means. `q` or `Esc` closes it.
 
@@ -163,18 +163,18 @@ Details in [Details popup](#details-popup).
 
 ### When something's wrong
 
-![A status line with problems: cl wk healthy, cx showing !login in red, cu dimmed with ~ before its progress bar](docs/images/problems.png)
+![A status line with problems: cl wk healthy, cx showing !login in red, gb dimmed with ~ before its progress bar](docs/images/problems.png)
 
 A usage bar shows a **marker** when a reading isn't plainly good:
 
 | You see | Meaning | Fix |
 |---|---|---|
 | `cl …` (dim) | No reading yet | Wait for the first reading |
-| `cu wk ~▰▱▱▱▱ 4d2h` (dim) | The last good reading is old (stale) | Check your network; run [`doctor.sh`](#diagnostics) |
-| `cx !login` | The provider no longer accepts your sign-in | Claude: run `claude` and `/login`. Codex: `codex login`. Cursor: sign in to the app |
-| `cx !deps` | Something the plugin needs is missing | See [Requirements](#requirements); for Cursor, allow the Keychain prompt |
-| `cu !format` | The provider answered in a shape the plugin doesn't know | Update the plugin, or open an issue |
-| `cu !plan` | Your plan includes no quota, so there's no usage to show | Change plans, or leave the provider out of [`@ai_usage_providers`](#ai_usage_providers) |
+| `gb wk ~▰▱▱▱▱ 4d2h` (dim) | The last good reading is old (stale) | Check your network; run [`doctor.sh`](#diagnostics) |
+| `cx !login` | The provider no longer accepts your sign-in | Claude: run `claude` and `/login`. Codex: `codex login`. Grok Build: sign in to the app |
+| `cx !deps` | Something the plugin needs is missing | See [Requirements](#requirements); for Grok Build, allow the Keychain prompt |
+| `gb !format` | The provider answered in a shape the plugin doesn't know | Update the plugin, or open an issue |
+| `gb !plan` | Your plan includes no quota, so there's no usage to show | Change plans, or leave the provider out of [`@ai_usage_providers`](#ai_usage_providers) |
 | `cl !error` | A temporary failure, with no earlier good reading | Clears by itself |
 | `!jq` | `jq` isn't installed | `brew install jq`, then `prefix + r` |
 
@@ -186,7 +186,7 @@ A usage bar shows a **marker** when a reading isn't plainly good:
 
 **Platform:** macOS only in v1. tmux ≥ 3.2 for width-aware [steps](#steps); older tmux always shows the full step.
 
-| Component | Claude | Codex | Cursor |
+| Component | Claude | Codex | Grok Build |
 |---|---|---|---|
 | [`jq`](https://jqlang.org/) | required | required | required |
 | `claude` CLI | required, signed in | — | — |
@@ -195,13 +195,27 @@ A usage bar shows a **marker** when a reading isn't plainly good:
 | `sqlite3` | — | — | required |
 | `security` (Keychain) | — | — | required |
 | Homebrew [`openssl@3`](https://formulae.brew.sh/formula/openssl@3) | — | — | required (must support `openssl kdf`; macOS `/usr/bin/openssl` is not enough) |
-| Cursor app | — | — | required, signed in |
+| Grok Build app (it may still be called Cursor) | — | — | required, signed in |
 
 The plugin checks for `jq` when tmux loads. If `jq` is missing, every usage token is replaced with `!jq` in the crit colour.
 
-### Cursor Keychain
+### Grok Build Keychain
 
-The first time the plugin reads Cursor's sign-in, macOS may ask for Keychain access to **Cursor Safe Storage**. Choose **Always Allow**, so later readings don't wait on the dialog. If you refuse, Cursor's bar shows `!deps` until you allow it.
+The first time the plugin reads Grok Build's sign-in, macOS may ask for Keychain access to **Cursor Safe Storage**: the app still uses its old name there. Choose **Always Allow**, so later readings don't wait on the dialog. If you refuse, Grok Build's bar shows `!deps` until you allow it.
+
+## Upgrading from `cursor` to `grok`
+
+Cursor is now called Grok Build, so the plugin's `cursor` provider is now `grok`. The old names no longer work. If your tmux config uses any of them, the plugin shows "cursor is now grok, update your tmux config" when it loads:
+
+| Old | New |
+|---|---|
+| `cursor` in `@ai_usage_providers` | `grok` |
+| `#{ai_usage_cursor}` | `#{ai_usage_grok}` |
+| `@ai_usage_cursor_window` | `@ai_usage_grok_window` |
+| `@ai_usage_cursor_label` | `@ai_usage_grok_label` |
+
+- The default label changed from `cu` to `gb`. To keep the old one: `set -g @ai_usage_grok_label 'cu'`.
+- tmux remembers options until its server stops. If the message keeps coming back after you've updated your config, clear the old options with `tmux set -gu @ai_usage_cursor_window` and `tmux set -gu @ai_usage_cursor_label`, or restart tmux.
 
 ## Troubleshooting
 
@@ -215,11 +229,11 @@ The first time the plugin reads Cursor's sign-in, macOS may ask for Keychain acc
 
 - Claude: run `claude` and sign in with `/login`.
 - Codex: run `codex login`.
-- Cursor: open the Cursor app and sign in.
+- Grok Build: open the app (it may still be called Cursor) and sign in.
 
-**`!deps`.** Something the plugin needs is missing; see [Requirements](#requirements). For Cursor, check that you allowed the [Keychain prompt](#cursor-keychain) and installed Homebrew `openssl@3`.
+**`!deps`.** Something the plugin needs is missing; see [Requirements](#requirements). For Grok Build, check that you allowed the [Keychain prompt](#grok-build-keychain) and installed Homebrew `openssl@3`.
 
-**`!plan`.** The plan you're on includes no quota (Cursor's Free plan, for example), so there's no usage to show. The usage bar comes back by itself if you change plans. To hide the provider, leave it out of [`@ai_usage_providers`](#ai_usage_providers).
+**`!plan`.** The plan you're on includes no quota (Grok Build's Free plan, for example), so there's no usage to show. The usage bar comes back by itself if you change plans. To hide the provider, leave it out of [`@ai_usage_providers`](#ai_usage_providers).
 
 **I changed an option and nothing happened.** Some options are only read when the plugin loads; see [How options work](#how-options-work).
 
@@ -254,16 +268,16 @@ For a one-off live fetch (manual debugging, not used in CI), run `scripts/smoke.
 
 Which providers `#{ai_usage}` shows, and in what order. Leave out the providers you don't use, so they don't show `!login`, `!deps` or `!plan`.
 
-- **Values:** a space-separated list of `claude`, `codex`, `cursor`. Unknown names are reported at load and dropped.
-- **Default:** `claude codex cursor`
+- **Values:** a space-separated list of `claude`, `codex`, `grok`. Unknown names are reported at load and dropped.
+- **Default:** `claude codex grok`
 - **Applies:** on the next redraw
-- **Ignored by:** the per-provider tokens. `#{ai_usage_cursor}` still works when Cursor is left out here.
+- **Ignored by:** the per-provider tokens. `#{ai_usage_grok}` still works when Grok Build is left out here.
 
 ```tmux
-set -g @ai_usage_providers 'claude cursor'
+set -g @ai_usage_providers 'claude grok'
 ```
 
-#### `@ai_usage_claude_window`, `@ai_usage_codex_window`, `@ai_usage_cursor_window`
+#### `@ai_usage_claude_window`, `@ai_usage_codex_window`, `@ai_usage_grok_window`
 
 Which quota window that provider's usage bar shows. `auto` shows whichever window has the highest usage right now. A window label pins one window. If the provider isn't reporting that window, the bar falls back to `auto`.
 
@@ -271,7 +285,7 @@ Which quota window that provider's usage bar shows. `auto` shows whichever windo
 |---|---|---|
 | Claude | `5h`, `wk`, and model-scoped weekly windows such as `wk-opus`, `wk-sonnet` (`wk-<model>`) | `auto` |
 | Codex | `5h`, `wk` | `auto` |
-| Cursor | `wk` on unified plans; `mo-auto`, `mo-api` on legacy plans | `auto` |
+| Grok Build | `wk` on unified plans; `mo-auto`, `mo-api` on legacy plans | `auto` |
 
 - **Applies:** on the next redraw
 - **Ignored by:** the [details popup](#details-popup), which always lists every window.
@@ -282,7 +296,7 @@ set -g @ai_usage_claude_window 'wk'
 
 In the Tour: [Reading a usage bar](#reading-a-usage-bar).
 
-#### `@ai_usage_claude_label`, `@ai_usage_codex_label`, `@ai_usage_cursor_label`
+#### `@ai_usage_claude_label`, `@ai_usage_codex_label`, `@ai_usage_grok_label`
 
 The provider label at the start of each usage bar.
 
@@ -290,7 +304,7 @@ The provider label at the start of each usage bar.
 |---|---|
 | `@ai_usage_claude_label` | `cl` |
 | `@ai_usage_codex_label` | `cx` |
-| `@ai_usage_cursor_label` | `cu` |
+| `@ai_usage_grok_label` | `gb` |
 
 - **Values:** any text
 - **Applies:** on the next redraw
@@ -388,7 +402,7 @@ In the Tour: [One provider at a time](#one-provider-at-a-time).
 
 #### `@ai_usage_focus`
 
-With `on`, `#{ai_usage}` shows only the provider whose AI agent runs in the active pane: Claude Code, Codex, or Cursor's CLI. In a pane with no agent, or one whose provider isn't in `@ai_usage_providers`, the usual view returns (side by side, or rotation). Only the pane's foreground process counts, so an agent suspended with `^Z` isn't detected.
+With `on`, `#{ai_usage}` shows only the provider whose AI agent runs in the active pane: Claude Code, Codex, or Grok Build's CLI. In a pane with no agent, or one whose provider isn't in `@ai_usage_providers`, the usual view returns (side by side, or rotation). Only the pane's foreground process counts, so an agent suspended with `^Z` isn't detected.
 
 - **Values:** `off`, `on`
 - **Default:** `off`
@@ -541,9 +555,11 @@ The plugin only reads. It **never refreshes sign-in tokens**, never writes crede
 - **File:** `~/.codex/auth.json`: `tokens.access_token` and `tokens.account_id`, read only (no token refresh).
 - **Endpoint:** `GET https://chatgpt.com/backend-api/wham/usage`, sending those as headers.
 
-### Cursor
+### Grok Build
 
-- **File:** `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb` (`sqlite3 -readonly`, key `cursorAuth/accessToken`). It's never written to, and the Cursor app doesn't need to be open.
+These still carry the old name, Cursor.
+
+- **File:** `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb` (`sqlite3 -readonly`, key `cursorAuth/accessToken`). It's never written to, and the Grok Build app doesn't need to be open.
 - **Keychain:** `security find-generic-password` for the service **Cursor Safe Storage** (account **Cursor Key**, or the older **Cursor**).
 - **Endpoints** (a session cookie derived from the token; no token refresh):
   - `POST https://cursor.com/api/dashboard/get-sand-usage-status` (body `{}`)
