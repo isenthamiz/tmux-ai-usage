@@ -540,7 +540,7 @@ The plugin only reads. It **never refreshes sign-in tokens**, never writes crede
 
 ### Cursor
 
-- **File:** `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb` (`sqlite3 -readonly`, key `cursorAuth/accessToken`).
+- **File:** `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb` (`sqlite3 -readonly`, key `cursorAuth/accessToken`). It's never written to, and the Cursor app doesn't need to be open.
 - **Keychain:** `security find-generic-password` for the service **Cursor Safe Storage** (account **Cursor Key**, or the older **Cursor**).
 - **Endpoints** (a session cookie derived from the token; no token refresh):
   - `POST https://cursor.com/api/dashboard/get-sand-usage-status` (body `{}`)

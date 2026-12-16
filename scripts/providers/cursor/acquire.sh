@@ -22,10 +22,19 @@ _jwt_claims() { # jwt
   _jwt_payload_b64 "$1" | base64 -D 2>/dev/null || _jwt_payload_b64 "$1" | base64 -d
 }
 
-_read_stored_token() {
-  local db=$1
-  [ -r "$db" ] || return 1
-  sqlite3 -readonly "$db" "SELECT value FROM ItemTable WHERE key='cursorAuth/accessToken';" 2>/dev/null
+# Prints the stored token, or nothing when there is no sign-in. Fails when the
+# database exists but can't be read.
+_read_stored_token() { # db
+  local db=$1 uri sql="SELECT value FROM ItemTable WHERE key='cursorAuth/accessToken';"
+  [ -e "$db" ] || return 0
+  sqlite3 -readonly "$db" "$sql" 2>/dev/null && return 0
+  # The database is in WAL mode: once the app quits and its -wal and -shm files
+  # are gone, a read-only open fails. An immutable open doesn't need them.
+  uri=${db//%/%25}
+  uri=${uri// /%20}
+  uri=${uri//\#/%23}
+  uri=${uri//\?/%3f}
+  sqlite3 -readonly "file:$uri?mode=ro&immutable=1" "$sql" 2>/dev/null
 }
 
 _decrypt_token() { # stored openssl_bin
@@ -106,7 +115,10 @@ if ! openssl_bin=$(find_openssl); then
   exit 3
 fi
 
-stored=$(_read_stored_token "$state_db")
+if ! stored=$(_read_stored_token "$state_db"); then
+  echo "could not read the Cursor app's database" >&2
+  exit 1
+fi
 if [ -z "$stored" ]; then
   echo "no Cursor sign-in" >&2
   exit 2

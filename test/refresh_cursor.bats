@@ -5,7 +5,7 @@ load test_helper
 setup() {
   setup_env
   setup_cursor unified
-  unset CURL_SHIM_HTTP CURL_SHIM_EXIT CURSOR_SHIM_KEYCHAIN_EXIT
+  unset CURL_SHIM_HTTP CURL_SHIM_EXIT CURSOR_SHIM_KEYCHAIN_EXIT CURSOR_SHIM_DB_FAIL
 }
 
 NOW=1795074751
@@ -60,6 +60,43 @@ export CURSOR_TEST_JWT='eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhdXRoMHx0ZXN0dXNlciIsImV
   AI_USAGE_NOW=$((NOW + 120)) run refresh cursor
   [ "$(jq -r .status "$CACHE/cursor.json")" = "signed_out" ]
   [ "$(curl_calls)" = 0 ]
+}
+
+@test "the token is read while the Cursor app is closed" {
+  export CURSOR_SHIM_DB_FAIL=closed
+  AI_USAGE_NOW=$NOW run refresh cursor
+  [ "$(jq -r .status "$CACHE/cursor.json")" = "ok" ]
+  [ "$(curl_calls)" = 1 ]
+}
+
+@test "the closed-app read handles spaces and URI characters in the path" {
+  export CURSOR_SHIM_DB_FAIL=closed
+  export CURSOR_STATE_DB="$BATS_TEST_TMPDIR/App Support 100%25 #1?/state.vscdb"
+  mkdir -p "${CURSOR_STATE_DB%/*}"
+  touch "$CURSOR_STATE_DB"
+  AI_USAGE_NOW=$NOW run refresh cursor
+  [ "$(jq -r .status "$CACHE/cursor.json")" = "ok" ]
+}
+
+@test "no token while the Cursor app is closed is signed_out" {
+  export CURSOR_SHIM_DB_FAIL=closed
+  unset CURSOR_SHIM_TOKEN
+  AI_USAGE_NOW=$NOW run refresh cursor
+  [ "$(jq -r .status "$CACHE/cursor.json")" = "signed_out" ]
+}
+
+@test "a state DB that can't be read is error, not signed_out" {
+  export CURSOR_SHIM_DB_FAIL=all
+  AI_USAGE_NOW=$NOW run refresh cursor
+  [ "$(jq -r .status "$CACHE/cursor.json")" = "error" ]
+  [ "$(jq -r .error "$CACHE/cursor.json")" = "could not read the Cursor app's database" ]
+  [ "$(curl_calls)" = 0 ]
+}
+
+@test "a missing state DB is signed_out" {
+  rm -f "$CURSOR_STATE_DB"
+  AI_USAGE_NOW=$NOW run refresh cursor
+  [ "$(jq -r .status "$CACHE/cursor.json")" = "signed_out" ]
 }
 
 @test "expired JWT is signed_out without a request" {

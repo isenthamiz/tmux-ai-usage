@@ -152,6 +152,7 @@ From [Where can Cursor plan-quota usage be read from?](https://github.com/isenth
 
 - **Token:**
   - Run `sqlite3 -readonly` on `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb` and read `ItemTable` key `cursorAuth/accessToken`.
+  - The database is in WAL mode, so that read fails once the app has quit and removed its `-wal` and `-shm` files. Then read it again through a `file:` URI with `mode=ro&immutable=1`. If both reads fail, the status is `error`. A missing database or an empty key means `signed_out`.
   - If the value starts with `cursor-safe-storage:v1:`:
     1. Base64-decode it and strip the 3-byte `v10` prefix.
     2. Get the password from the Keychain with `security find-generic-password -s 'Cursor Safe Storage' -a 'Cursor Key' -w` (legacy account `Cursor`).
