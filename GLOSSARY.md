@@ -18,13 +18,13 @@
 
 **Window label**: The short name of a quota window, derived from its length and, for model-scoped windows, the model (e.g. `5h`, `wk`, `mo`, `wk-opus`), so the same window kind has the same name across providers. Used both on the usage bar and when choosing which window a usage bar shows.
 
-**Snapshot status**: Whether a usage snapshot's reading succeeded, and if not, why: `ok`; `signed_out` (the provider no longer accepts the user's sign-in); `missing_dep` (something the reader needs isn't available on this machine); `bad_shape` (the provider answered in a form the plugin doesn't understand); `error` (a transient failure expected to clear by itself). A failed reading keeps the last good usage alongside its status.
+**Snapshot status**: Whether a usage snapshot's reading succeeded, and if not, why: `ok`; `signed_out` (the provider no longer accepts the user's sign-in); `missing_dep` (something the reader needs isn't available on this machine); `bad_shape` (the provider answered in a form the plugin doesn't understand); `no_quota` (the user's plan includes no plan quota); `error` (a transient failure expected to clear by itself). A failed reading keeps the last good usage alongside its status, except `no_quota`, which clears it.
 
 **Stale**: A usage snapshot whose last good reading is too old to trust. Staleness is judged at the moment of drawing, not recorded in the snapshot.
 
 **Pending**: A provider for which no usage snapshot exists yet.
 
-**Marker**: The short sign a usage bar shows when a reading isn't plainly good: `!login`, `!deps`, `!format` or `!error` for a failed snapshot status (in place of usage), `!jq` when the plugin can't run at all, `~` before the usage of a stale reading, and `…` for a pending provider.
+**Marker**: The short sign a usage bar shows when a reading isn't plainly good: `!login`, `!deps`, `!format`, `!plan` or `!error` for a failed snapshot status (in place of usage), `!jq` when the plugin can't run at all, `~` before the usage of a stale reading, and `…` for a pending provider.
 
 **Rotation**: Showing one provider's usage bar at a time in a single slot, cycling through the enabled providers in turn. Opt-in; the default shows every enabled provider side by side.
 

@@ -42,6 +42,7 @@ status_marker() { # status
     signed_out) echo '!login' ;;
     missing_dep) echo '!deps' ;;
     bad_shape) echo '!format' ;;
+    no_quota) echo '!plan' ;;
     error) echo '!error' ;;
   esac
 }

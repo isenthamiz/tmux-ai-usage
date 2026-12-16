@@ -57,6 +57,12 @@ def legacy_windows:
     else []
     end;
 
+# A plan with no included quota (e.g. Free) reports neither usage nor a reset.
+def no_quota:
+  .sand.isUnified == true
+  and .sand.includedLimitZero == true
+  and .sand.usagePercent == null;
+
 def windows_from:
   if .sand.isUnified == true then unified_windows
   elif .sand.isUnified == false then legacy_windows
@@ -74,6 +80,13 @@ def windows_from:
       ok_at: $now,
       error: null,
       windows: windows_from
+    }
+  elif sand_ok and no_quota then
+    {
+      status: "no_quota",
+      ok_at: null,
+      error: "the plan includes no quota",
+      windows: []
     }
   else
     {

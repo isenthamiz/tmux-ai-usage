@@ -125,3 +125,11 @@ export CURSOR_TEST_JWT='eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhdXRoMHx0ZXN0dXNlciIsImV
   export CURSOR_TEST_JWT='eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhdXRoMHx0ZXN0dXNlciIsImV4cCI6MTg5MzQ1NjAwMH0.sig'
   [ "$(jq -r .status "$CACHE/cursor.json")" = "missing_dep" ]
 }
+
+@test "a plan with no quota drops the earlier reading and retries at the refresh interval" {
+  seed_snapshot_cursor unified-weekly $((NOW - 120))
+  export CURL_SHIM_SAND_RESPONSE="$FIXTURES/cursor/sand-no-quota.json"
+  AI_USAGE_NOW=$NOW run refresh cursor
+  [ "$(jq -c '{status, ok_at, retry_at, windows}' "$CACHE/cursor.json")" = \
+    "{\"status\":\"no_quota\",\"ok_at\":null,\"retry_at\":$((NOW + 60)),\"windows\":[]}" ]
+}

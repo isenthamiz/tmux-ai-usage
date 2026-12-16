@@ -28,3 +28,24 @@ NOW=1795074751
   [ "$status" -eq 0 ]
   [ "$(echo "$output" | jq -c '{status, windows, error}')" = '{"status":"bad_shape","windows":[],"error":"unrecognised Cursor usage response"}' ]
 }
+
+@test "a unified plan with no included quota is no_quota with no windows" {
+  run normalize no-quota "$NOW"
+  [ "$status" -eq 0 ]
+  [ "$(echo "$output" | jq -c '{status, ok_at, windows, error}')" = '{"status":"no_quota","ok_at":null,"windows":[],"error":"the plan includes no quota"}' ]
+}
+
+# The status of a fixture after a jq edit.
+status_after() { # fixture jq-edit
+  jq "$2" "$FIXTURES/cursor/$1.json" |
+    jq -r --argjson now "$NOW" -L "$ROOT/scripts/lib" "$(cat "$ROOT/scripts/providers/cursor/normalize.jq") | .status"
+}
+
+@test "a unified response without usage stays bad_shape unless the included limit is zero" {
+  [ "$(status_after no-quota 'del(.sand.includedLimitZero)')" = "bad_shape" ]
+  [ "$(status_after no-quota '.sand.includedLimitZero = false')" = "bad_shape" ]
+}
+
+@test "a reported usage wins over a zero included limit" {
+  [ "$(status_after unified-weekly '.sand.includedLimitZero = true')" = "ok" ]
+}

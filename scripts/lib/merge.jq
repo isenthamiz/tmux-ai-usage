@@ -1,4 +1,5 @@
 # Merge a new usage snapshot attempt into the cached snapshot (back-off + keep good windows).
+# no_quota drops the good windows: the quota they measured no longer applies.
 def backoff_error($old; $interval):
   if $old == null or $old.status != "error" or ($old.retry_at | type) != "number"
      or ($old.fetched_at | type) != "number"
@@ -30,4 +31,5 @@ else
       error: $new.error,
       windows: .windows
     }
+  | if $new.status == "no_quota" then .ok_at = null | .windows = [] else . end
 end
